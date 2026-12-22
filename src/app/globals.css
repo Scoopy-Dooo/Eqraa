@@ -11,3 +11,22 @@ body{background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Geez
 .skip-link{position:fixed;inset-inline-start:1rem;top:-3rem;z-index:100;background:var(--primary);color:var(--on-primary);padding:.6rem 1rem;border-radius:.75rem;transition:top .15s}
 .skip-link:focus{top:1rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── Page transition progress bar ───────────────────────────────────── */
+#nprogress{pointer-events:none}
+#nprogress .bar{background:var(--primary);position:fixed;z-index:9999;top:0;inset-inline-start:0;width:100%;height:3px}
+#nprogress .peg{display:block;position:absolute;inset-inline-end:0;width:100px;height:100%;box-shadow:0 0 10px var(--primary),0 0 5px var(--primary);opacity:1;transform:rotate(3deg) translateY(-4px)}
+#nprogress .spinner{display:none} /* spinner off — bar is enough */
+
+/* ── Ripple effect for interactive elements ──────────────────────────── */
+.ripple-parent{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+@keyframes ripple-expand{from{transform:scale(0);opacity:.35}to{transform:scale(4);opacity:0}}
+.ripple-wave{position:absolute;border-radius:50%;background:currentColor;pointer-events:none;animation:ripple-expand .55s ease-out forwards}
+
+/* ── Pressed state for buttons / links ───────────────────────────────── */
+@media(hover:none){
+  button:active:not(:disabled),.nav-item:active{transform:scale(.96);transition:transform .1s}
+}
+
+/* ── Shared spin keyframe (used by SyncManager toast icon) ───────────── */
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}

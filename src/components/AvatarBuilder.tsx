@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Avatar } from "./Avatar";
+import { Btn } from "@/components/Btn";
 import {
   stringifyAvatarConfig,
   type AvatarConfig,
@@ -393,16 +394,16 @@ export function AvatarBuilder({
 
       {/* Actions */}
       <div className="flex gap-3">
-        <button
+        <Btn
+          busy={saving}
           onClick={handleSave}
-          disabled={saving}
-          className="flex-1 min-h-11 rounded-xl bg-primary text-white font-semibold disabled:opacity-50"
+          className="flex-1 min-h-11 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50"
         >
-          {saving ? "جاري الحفظ..." : "حفظ"}
-        </button>
-        <button onClick={onCancel} className="flex-1 min-h-11 rounded-xl border border-line font-semibold">
+          حفظ
+        </Btn>
+        <Btn onClick={onCancel} className="flex-1 min-h-11 rounded-xl border border-line font-semibold">
           إلغاء
-        </button>
+        </Btn>
       </div>
     </div>
   );

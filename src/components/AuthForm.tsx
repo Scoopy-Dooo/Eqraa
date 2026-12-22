@@ -5,6 +5,7 @@ import { ui } from "@/i18n/ui";
 import { AVATARS, Avatar } from "./Avatar";
 import { stringifyAvatarConfig, AVATAR_PRESETS } from "@/lib/avataaars";
 import { Logo } from "./Logo";
+import { Btn } from "@/components/Btn";
 const t = messages.ar, u = ui.ar;
 const field = "min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-lg";
 export function AuthForm({ mode }: { mode: "register" | "login" }) {
@@ -56,7 +57,7 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
           </fieldset>
         </>}
         {err && <p role="alert" className="text-danger">{err}</p>}
-        <button disabled={busy} className="min-h-12 rounded-xl bg-primary px-6 font-semibold text-on-primary disabled:opacity-60">{reg ? u.register : u.login}</button>
+        <Btn busy={busy} className="min-h-12 rounded-xl bg-primary px-6 font-semibold text-on-primary disabled:opacity-60">{reg ? u.register : u.login}</Btn>
       </form>
       <a href={reg ? "/login" : "/register"} className="text-center text-muted underline">{reg ? u.toLogin : u.toRegister}</a>
     </main>

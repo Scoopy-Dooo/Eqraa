@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { kh } from "@/i18n/khatmah";
 import { enqueue } from "@/lib/offline-db";
+import { Btn } from "@/components/Btn";
 const k = kh.ar;
 type Props = { role?: string; assignmentId: string; part: number; initial: string; endsAt: string; serverNow: string; done: number; total: number; day: number };
 const fmt = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
@@ -43,12 +44,12 @@ export function ReadingPanel(p: Props) {
         <p className="mt-3 font-semibold">{(k as Record<string, string>)[status] ?? status}</p>
         {queued && <p className="mt-1 text-sm text-dawn-text">{k.queued}</p>}
       </div>
-      {status === "assigned" && <button disabled={busy} onClick={() => act("start")} className={`${btn} bg-primary text-on-primary`}>{k.start}</button>}
-      {status === "reading" && !ask && <button disabled={busy} onClick={() => setAsk(true)} className={`${btn} bg-primary text-on-primary`}>{k.finish}</button>}
+      {status === "assigned" && <Btn busy={busy} onClick={() => act("start")} className={`${btn} bg-primary text-on-primary`}>{k.start}</Btn>}
+      {status === "reading" && !ask && <Btn busy={busy} onClick={() => setAsk(true)} className={`${btn} bg-primary text-on-primary`}>{k.finish}</Btn>}
       {status === "reading" && ask && (
         <div className="grid gap-3 rounded-2xl border border-line p-4"><p>{k.confirmQ}</p>
-          <div className="flex gap-3"><button disabled={busy} onClick={() => act("finish")} className={`${btn} bg-primary text-on-primary`}>{k.yes}</button><button onClick={() => setAsk(false)} className={`${btn} border border-line`}>{k.back}</button></div></div>)}
-      {status === "completed" && <button disabled={busy} onClick={() => act("undo")} className="min-h-11 text-muted underline">{k.undo}</button>}
+          <div className="flex gap-3"><Btn busy={busy} onClick={() => act("finish")} className={`${btn} bg-primary text-on-primary`}>{k.yes}</Btn><Btn onClick={() => setAsk(false)} className={`${btn} border border-line`}>{k.back}</Btn></div></div>)}
+      {status === "completed" && <Btn busy={busy} onClick={() => act("undo")} className="min-h-11 text-muted underline">{k.undo}</Btn>}
       {err && <p role="alert" className="text-danger">{err}</p>}
       <div className="rounded-2xl border border-line bg-surface p-4">
         <p className="text-sm text-muted">{k.left}</p><p dir="ltr" className="text-3xl font-bold tabular-nums">{left === null ? "--:--:--" : fmt(left)}</p>

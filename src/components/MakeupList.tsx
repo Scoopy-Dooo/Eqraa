@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { kh } from "@/i18n/khatmah";
+import { Btn } from "@/components/Btn";
 const k = kh.ar;
 type Item = { id: string; part: number; date: string };
 export function MakeupList({ items }: { items: Item[] }) {
@@ -16,7 +17,7 @@ export function MakeupList({ items }: { items: Item[] }) {
       <h2 className="text-lg font-bold">{k.makeupTitle}</h2><p className="text-sm text-muted">{k.makeupNote}</p>
       {list.map((x) => (
         <div key={x.id} className="flex items-center justify-between gap-3"><span>{k.part} {x.part} <span dir="ltr" className="text-sm text-muted">({x.date})</span></span>
-          <button onClick={() => (pending === x.id ? go(x.id) : setPending(x.id))} className="min-h-11 rounded-xl border border-line px-4 font-semibold">{pending === x.id ? k.confirm : k.makeup}</button></div>))}
+          <Btn busy={pending === x.id} onClick={() => (pending === x.id ? go(x.id) : setPending(x.id))} className="min-h-11 rounded-xl border border-line px-4 font-semibold">{pending === x.id ? k.confirm : k.makeup}</Btn></div>))}
       {err && <p role="alert" className="text-danger">{err}</p>}
     </section>
   );
