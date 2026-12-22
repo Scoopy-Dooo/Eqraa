@@ -60,6 +60,26 @@ export async function loadHomeSnapshot(): Promise<HomeSnapshot | null> {
   });
 }
 
+/** Generic page cache — saves any JSON payload under a string key. */
+export async function savePageCache<T>(key: string, data: T): Promise<void> {
+  const db = await open();
+  await new Promise<void>((res, rej) => {
+    const tx = db.transaction("cache", "readwrite");
+    tx.objectStore("cache").put(data, key);
+    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+  });
+}
+
+export async function loadPageCache<T>(key: string): Promise<T | null> {
+  const db = await open();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("cache", "readonly");
+    const req = tx.objectStore("cache").get(key);
+    req.onsuccess = () => res((req.result as T) ?? null);
+    req.onerror = () => rej(req.error);
+  });
+}
+
 export async function enqueue(a: QueuedAction) {
   const db = await open();
   await new Promise<void>((res, rej) => { const tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").add(a); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
