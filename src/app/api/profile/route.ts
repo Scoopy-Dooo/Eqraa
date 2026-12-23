@@ -8,17 +8,52 @@ import { db } from "@/db";
 import { users, groupMembers, groups } from "@/db/schema";
 import { eq, isNull, and } from "drizzle-orm";
 import { currentUser } from "@/lib/session";
-import { parseAvatarKey } from "@/lib/avataaars";
+import { assertValidAvatarKey } from "@/lib/avataaars";
 import { getStreak } from "@/lib/streak";
-import { leaderboard } from "@/lib/leaderboard";
 import { todayFor } from "@/lib/reading";
+import { gte, isNotNull, sql } from "drizzle-orm";
+import * as s from "@/db/schema";
+import { periodRange, startInstant } from "@/domain/periods";
+import { khartoumDate } from "@/lib/prayer";
 
 const UpdateProfileSchema = z.object({
-  firstName: z.string().min(1).max(30).optional(),
-  lastName: z.string().min(1).max(30).optional(),
+  firstName: z.string().trim().min(1).max(30).optional(),
+  lastName: z.string().trim().min(1).max(30).optional(),
   gender: z.enum(["male", "female"]).optional(),
-  avatar: z.string().optional(), // JSON string of AvatarConfig
+  avatar: z.string().min(1).max(2000).optional(), // JSON string of AvatarConfig
 });
+
+/**
+ * Personal stats for the profile screen computed in ONE round-trip per table
+ * (parts counts over three period ranges) instead of running the full
+ * leaderboard pipeline three times. Scope is "all" (same rows the profile
+ * screen showed before) but only the current user's numbers are needed.
+ */
+async function myStats(db: typeof import("@/db").db, userId: string) {
+  const now = new Date();
+  const weekly  = periodRange("weekly",  khartoumDate(now))!;
+  const monthly = periodRange("monthly", khartoumDate(now))!;
+  // one query per table with CASE columns per period
+  const parts = await db.select({
+    weekly:  sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${startInstant(weekly.from)}  and ${s.readingSessions.finishedAt} < ${startInstant(weekly.to)}))::int`,
+    monthly: sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${startInstant(monthly.from)} and ${s.readingSessions.finishedAt} < ${startInstant(monthly.to)}))::int`,
+    allTime: sql<number>`count(*)::int`,
+  }).from(s.readingSessions)
+    .where(and(eq(s.readingSessions.userId, userId), isNotNull(s.readingSessions.finishedAt), isNull(s.readingSessions.undoneAt)));
+  // commitment over ALL closed assigned days
+  const days = await db.select({
+    assigned: sql<number>`count(*)::int`,
+    done: sql<number>`(count(*) filter (where ${s.partAssignments.status} = 'completed'))::int`,
+  }).from(s.partAssignments)
+    .innerJoin(s.khatmahDays, eq(s.khatmahDays.id, s.partAssignments.khatmahDayId))
+    .where(and(eq(s.partAssignments.primaryUserId, userId), eq(s.khatmahDays.status, "closed")));
+  const p = parts[0] ?? { weekly: 0, monthly: 0, allTime: 0 };
+  const d = days[0]  ?? { assigned: 0, done: 0 };
+  return {
+    weeklyParts: p.weekly, monthlyParts: p.monthly, allTimeParts: p.allTime,
+    commitment: d.assigned ? Math.round((d.done / d.assigned) * 100) : 0,
+  };
+}
 
 export async function GET() {
   const actor = await currentUser();
@@ -52,27 +87,8 @@ export async function GET() {
   // Get streak
   const streak = await getStreak(db, actor.id);
 
-  // Get stats from leaderboard
-  const weeklyStats = await leaderboard(db, {
-    period: "weekly",
-    scope: "all",
-    userId: actor.id,
-  });
-  const myWeekly = weeklyStats.find((s) => s.userId === actor.id);
-
-  const monthlyStats = await leaderboard(db, {
-    period: "monthly",
-    scope: "all",
-    userId: actor.id,
-  });
-  const myMonthly = monthlyStats.find((s) => s.userId === actor.id);
-
-  const allTimeStats = await leaderboard(db, {
-    period: "all",
-    scope: "all",
-    userId: actor.id,
-  });
-  const myAllTime = allTimeStats.find((s) => s.userId === actor.id);
+  // Personal stats — single round-trip per table (was: full leaderboard x3)
+  const stats = await myStats(db, actor.id);
 
   return NextResponse.json({
     user: {
@@ -95,10 +111,10 @@ export async function GET() {
       protections: streak.protections,
     },
     stats: {
-      weeklyParts: myWeekly?.partsRead || 0,
-      monthlyParts: myMonthly?.partsRead || 0,
-      allTimeParts: myAllTime?.partsRead || 0,
-      commitment: myAllTime?.commitment || 0,
+      weeklyParts: stats.weeklyParts,
+      monthlyParts: stats.monthlyParts,
+      allTimeParts: stats.allTimeParts,
+      commitment: stats.commitment,
     },
   });
 }
@@ -122,9 +138,9 @@ export async function PATCH(req: Request) {
   if (data.lastName !== undefined) updates.lastName = data.lastName;
   if (data.gender !== undefined) updates.gender = data.gender;
   if (data.avatar !== undefined) {
-    // Validate avatar JSON
+    // Strict validation — reject malformed JSON / unknown enum values at the door
     try {
-      parseAvatarKey(data.avatar);
+      assertValidAvatarKey(data.avatar);
       updates.avatarKey = data.avatar;
     } catch {
       return NextResponse.json({ error: "invalid_avatar" }, { status: 400 });

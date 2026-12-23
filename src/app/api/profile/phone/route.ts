@@ -4,14 +4,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { users, auditLogs } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { users, sessions, auditLogs } from "@/db/schema";
+import { eq, and, isNull } from "drizzle-orm";
 import { currentUser } from "@/lib/session";
 import { normalizePhone } from "@/lib/auth-core";
 import { rateLimit } from "@/lib/rate-limit";
 
 const ChangePhoneSchema = z.object({
-  newPhone: z.string().min(1),
+  newPhone: z.string().min(7).max(16), // E.164 max is +15 digits = 16 chars with +
 });
 
 export async function PATCH(req: Request) {
@@ -65,6 +65,14 @@ export async function PATCH(req: Request) {
     before: oldPhone ? { phone: oldPhone } : null,
     after: { phone: normalized },
   });
+
+  // Revoke ALL sessions (including the current one) — the phone number IS the login
+  // identity here, so changing it must force re-auth on every device, same policy
+  // as changing the PIN.
+  await db
+    .update(sessions)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(sessions.userId, actor.id), isNull(sessions.revokedAt)));
 
   return NextResponse.json({ ok: true });
 }

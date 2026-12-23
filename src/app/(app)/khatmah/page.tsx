@@ -192,6 +192,7 @@ function KhatmahInner() {
   const doneParts    = parts.filter(p => p.status === "completed" || p.status === "completed_by_backup").length;
   const readingNow   = parts.filter(p => p.status === "reading").length;
   const pendingParts = parts.filter(p => p.status === "assigned").length;
+  const khatmahComplete = progress.total > 0 && doneParts === progress.total;
 
   return (
     <PullToRefresh onRefresh={load}>
@@ -200,6 +201,28 @@ function KhatmahInner() {
           <h1 className="text-2xl font-bold">{k.khatmahTitle}</h1>
           <p className="text-muted text-sm">{groupName}</p>
         </div>
+
+        {/* Khatmah completion celebration banner */}
+        {khatmahComplete && (
+          <section className="relative overflow-hidden rounded-2xl border-2 border-primary bg-primary/10 p-6 text-center space-y-2">
+            <p className="text-5xl">🎉</p>
+            <h2 className="text-xl font-bold text-primary">أُكملت الختمة بفضل الله!</h2>
+            <p className="text-sm text-muted">أكملت مجموعتكم ختمة القرآن كاملة اليوم — تقبل الله منكم.</p>
+            <button
+              type="button"
+              onClick={async () => {
+                const text = `أكملنا ختمة القرآن كاملة اليوم في تطبيق إقرأ 🎉📖 انضم لختمة جماعية: ${location.origin}`;
+                try {
+                  if (navigator.share) await navigator.share({ title: "إقرأ", text });
+                  else await navigator.clipboard.writeText(text);
+                } catch {}
+              }}
+              className="mt-2 min-h-11 rounded-xl bg-primary px-6 font-semibold text-on-primary ripple-parent"
+            >
+              📤 شارك الفرحة
+            </button>
+          </section>
+        )}
 
         {/* Day header card */}
         <section className="rounded-2xl border border-line bg-surface p-5 space-y-4">

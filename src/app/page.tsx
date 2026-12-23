@@ -77,6 +77,19 @@ export default function Landing() {
       </Section>
 
       <Divider />
+      <Section title={l.offline.title}>
+        <div className="mx-auto max-w-[55ch] space-y-4 text-center">
+          <p className="text-5xl">📶</p>
+          <p className="text-lg text-muted">{l.offline.body}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-line bg-surface p-4"><p className="text-2xl">📴</p><p className="mt-1 text-sm font-semibold">عرض أوفلاين</p><p className="text-xs text-muted">بياناتك محفوظة على جهازك</p></div>
+            <div className="rounded-2xl border border-line bg-surface p-4"><p className="text-2xl">⬆️</p><p className="mt-1 text-sm font-semibold">طابور مزامنة</p><p className="text-xs text-muted">تأكيداتك تُرسل تلقائيًا</p></div>
+            <div className="rounded-2xl border border-line bg-surface p-4"><p className="text-2xl">✅</p><p className="mt-1 text-sm font-semibold">بلا ازدواج</p><p className="text-xs text-muted">كل قراءة تُحتسب مرة واحدة</p></div>
+          </div>
+        </div>
+      </Section>
+
+      <Divider />
       <Section title={l.privacy.title}><p className="mx-auto max-w-[55ch] text-center text-lg text-muted">{l.privacy.body}</p></Section>
 
       <Divider />

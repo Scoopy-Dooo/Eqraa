@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { AvatarBuilder } from "@/components/AvatarBuilder";
 import { LogoutButton } from "@/components/LogoutButton";
+import { PhoneInput } from "@/components/PhoneInput";
 import { prof } from "@/i18n/profile";
 import { parseAvatarKey, getDefaultAvatarConfig } from "@/lib/avataaars";
 import Link from "next/link";
@@ -35,6 +37,7 @@ type ProfileData = {
 type ModalType = "avatar" | "name" | "phone" | "pin" | null;
 
 export default function ProfilePage() {
+  const router   = useRouter();
   const [data, setData]       = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
@@ -123,16 +126,18 @@ export default function ProfilePage() {
   };
 
   const handleSavePhone = async () => {
-    if (!editPhone.trim()) { setError("الرقم الجديد مطلوب"); return; }
+    // editPhone now contains a full E.164 value from PhoneInput
+    if (!editPhone.startsWith("+")) { setError("اختر الدولة وأدخل رقمك"); return; }
     setSaving(true); setError("");
     try {
-      const res = await fetch("/api/profile/phone", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ newPhone: editPhone.trim() }) });
+      const res = await fetch("/api/profile/phone", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ newPhone: editPhone }) });
       const json = await res.json();
       if (!res.ok) {
         const msgs: Record<string, string> = { phone_taken: "الرقم مُستخدَم مسبقًا", invalid_phone: "الرقم غير صحيح", rate_limited: "محاولات كثيرة، حاول لاحقًا" };
         setError(msgs[json.error] ?? p.phoneChange.error); return;
       }
-      window.location.reload();
+      // phone change revokes every session — go back to login
+      window.location.href = "/login";
     } catch { setError(p.phoneChange.error); }
     finally { setSaving(false); }
   };
@@ -266,7 +271,10 @@ export default function ProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeModal}>
           <div className="max-w-md w-full rounded-2xl border border-line bg-surface p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-bold">{p.phoneChange.title}</h2>
-            <label className="grid gap-1 text-sm">{p.phoneChange.newPhone}<input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="+249XXXXXXXXX" className={inputCls} dir="ltr" /></label>
+            <div className="grid gap-1 text-sm">
+              <span>{p.phoneChange.newPhone}</span>
+              <PhoneInput name="_phone_ui" onChange={(e164) => setEditPhone(e164)} />
+            </div>
             {error && <p className="text-sm text-danger">{error}</p>}
             <div className="flex gap-3">
               <button onClick={handleSavePhone} disabled={saving} className={btnPrimary}>{saving ? "جاري الحفظ…" : p.phoneChange.save}</button>

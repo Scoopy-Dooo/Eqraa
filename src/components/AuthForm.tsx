@@ -6,6 +6,7 @@ import { AVATARS, Avatar } from "./Avatar";
 import { stringifyAvatarConfig, AVATAR_PRESETS } from "@/lib/avataaars";
 import { Logo } from "./Logo";
 import { Btn } from "@/components/Btn";
+import { PhoneInput } from "@/components/PhoneInput";
 const t = messages.ar, u = ui.ar;
 const field = "min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-lg";
 export function AuthForm({ mode }: { mode: "register" | "login" }) {
@@ -18,7 +19,9 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
     const f = new FormData(e.currentTarget);
     const avatarConfig = AVATAR_PRESETS[gender][avatarIndex];
     const avatarKey = stringifyAvatarConfig({ ...avatarConfig, avatarStyle: "Circle" });
-    const body = reg ? { firstName: f.get("firstName"), lastName: f.get("lastName") || undefined, phone: f.get("phone"), pin: f.get("pin"), gender, avatarKey } : { phone: f.get("phone"), pin: f.get("pin") };
+    const body = reg
+      ? { firstName: f.get("firstName"), lastName: f.get("lastName") || undefined, phone: f.get("phone"), pin: f.get("pin"), gender, avatarKey }
+      : { phone: f.get("phone"), pin: f.get("pin") };
     try {
       const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (r.ok) { location.href = "/home"; return; }
@@ -35,7 +38,17 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
           <label className="grid gap-1">{u.firstName}<input name="firstName" required maxLength={30} autoComplete="given-name" className={field} /></label>
           <label className="grid gap-1">{u.lastName}<input name="lastName" maxLength={30} autoComplete="family-name" className={field} /></label>
         </>}
-        <label className="grid gap-1">{u.phone}<input name="phone" required type="tel" dir="ltr" inputMode="tel" autoComplete="tel" defaultValue="+249" className={field} /></label>
+
+        {/* Phone with country selector */}
+        <div className="grid gap-1">
+          <span className="text-sm">{u.phone}</span>
+          <PhoneInput
+            name="phone"
+            required
+            autoComplete="tel"
+          />
+        </div>
+
         <label className="grid gap-1">{u.pin}<input name="pin" required type="password" dir="ltr" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete={reg ? "new-password" : "current-password"} className={field} /></label>
         {reg && <>
           <fieldset className="flex gap-3"><legend className="mb-1">{u.gender}</legend>

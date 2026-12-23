@@ -1,4 +1,4 @@
-import { parseAvatarKey, generateAvatarUrl, getDefaultAvatarConfig, type AvatarConfig } from "@/lib/avataaars";
+import { parseAvatarKey, getDefaultAvatarConfig, type AvatarConfig } from "@/lib/avataaars";
 
 /** Inline SVG fallback shown while the external avataaars.io image loads or when offline.
  *  Uses the first letter of the alt text drawn on a coloured circle. */
@@ -47,7 +47,10 @@ export function Avatar({ k, size = 48 }: { k: string; size?: number }) {
   }
 
   config.avatarStyle = "Circle";
-  const url = generateAvatarUrl(config);
+  // Same-origin proxy (/api/avatar) instead of the external avataaars.io URL:
+  // cached by the service worker like any other asset, no CSP exception needed,
+  // and keeps working offline after the first load.
+  const url = `/api/avatar?cfg=${encodeURIComponent(JSON.stringify(config))}`;
 
   // Use a stable seed for the fallback colour/letter derived from the config
   const seed = config.topType ?? config.hairColor ?? "A";

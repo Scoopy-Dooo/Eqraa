@@ -5,6 +5,8 @@ import { enqueue } from "@/lib/offline-db";
 import { Btn } from "@/components/Btn";
 import { Confetti } from "@/components/Confetti";
 const k = kh.ar;
+/** Haptic feedback on supported mobile devices; silently ignored elsewhere. */
+function buzz(pattern: number | number[]) { try { navigator.vibrate?.(pattern); } catch {} }
 type Props = { role?: string; assignmentId: string; part: number; initial: string; endsAt: string; serverNow: string; done: number; total: number; day: number };
 const fmt = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
 export function ReadingPanel(p: Props) {
@@ -15,6 +17,12 @@ export function ReadingPanel(p: Props) {
     const off = Date.parse(p.serverNow) - Date.now(), end = Date.parse(p.endsAt);
     const tick = () => setLeft(end - (Date.now() + off)); tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
   }, [p.serverNow, p.endsAt]);
+  useEffect(() => { // when the day ends while the page is open, reload once to pick up the new day (BR-T5)
+    const ms = Date.parse(p.endsAt) - Date.now();
+    if (ms <= 0) return;
+    const id = setTimeout(() => location.reload(), ms + 2000);
+    return () => clearTimeout(id);
+  }, [p.endsAt]);
   function applyOptimistic(action: "start" | "finish" | "undo") {
     if (action === "start") setStatus("reading");
     if (action === "finish") { setStatus("completed"); setDone((d) => d + 1); setAsk(false); setCelebrate(true); }
@@ -22,6 +30,7 @@ export function ReadingPanel(p: Props) {
   }
   async function act(action: "start" | "finish" | "undo") {
     setBusy(true); setErr("");
+    buzz(action === "finish" ? [30, 40, 80] : 15); // celebratory pattern on finish, light tick otherwise
     const endpoint = `/api/reading/${action}`, body = { assignmentId: p.assignmentId, idempotencyKey: key.current, clientTime: new Date().toISOString() };
     let offline = false;
     try {

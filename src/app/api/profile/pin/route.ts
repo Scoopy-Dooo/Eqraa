@@ -8,8 +8,8 @@ import { verifyPin, hashPin, isStrongPin } from "@/lib/auth-core";
 import { rateLimit } from "@/lib/rate-limit";
 
 const ChangePinSchema = z.object({
-  currentPin: z.string().min(1),
-  newPin: z.string().min(1),
+  currentPin: z.string().regex(/^\d{1,64}$/),
+  newPin: z.string().regex(/^\d{6}$/),
 });
 
 export async function PATCH(req: Request) {
@@ -41,7 +41,10 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const validCurrent = await verifyPin(currentPin, user.pinHash);
+  // Verify current PIN — note arg order: verifyPin(hash, pin)
+  let validCurrent = false;
+  try { validCurrent = await verifyPin(user.pinHash, currentPin); }
+  catch { validCurrent = false; } // malformed input treated as wrong PIN
   if (!validCurrent) {
     return NextResponse.json({ error: "wrong_current_pin" }, { status: 403 });
   }

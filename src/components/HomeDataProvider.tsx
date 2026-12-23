@@ -122,7 +122,7 @@ export function HomeDataProvider({ isAdmin }: Props) {
         </div>
 
         {/* Streak pills */}
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-stretch flex-wrap">
           <div className="flex items-center gap-2 rounded-xl bg-surface border border-line px-4 py-2">
             <span className="text-xl">🔥</span>
             <div>
@@ -145,6 +145,23 @@ export function HomeDataProvider({ isAdmin }: Props) {
                 <p className="text-lg font-bold leading-tight">{st.toward}/15</p>
               </div>
             </div>
+          )}
+          {/* Share streak */}
+          {st.current > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const text = `أنا محافظ على ${st.current} يوم متواصل من قراءة القرآن في تطبيق إقرأ 🔥📚 انضم ليّا: ${location.origin}`;
+                try {
+                  if (navigator.share) await navigator.share({ title: "إقرأ", text });
+                  else await navigator.clipboard.writeText(text);
+                } catch { /* user dismissed */ }
+              }}
+              className="ms-auto flex items-center gap-1 rounded-xl border border-primary/40 bg-primary/5 px-3 text-sm font-semibold text-primary ripple-parent"
+              aria-label="مشاركة الإنجاز"
+            >
+              📤 مشاركة
+            </button>
           )}
         </div>
 
