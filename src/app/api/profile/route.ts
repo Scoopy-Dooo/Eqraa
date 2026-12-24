@@ -6,12 +6,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { users, groupMembers, groups } from "@/db/schema";
-import { eq, isNull, and } from "drizzle-orm";
+import { eq, isNull, and, isNotNull, sql } from "drizzle-orm";
 import { currentUser } from "@/lib/session";
 import { assertValidAvatarKey } from "@/lib/avataaars";
 import { getStreak } from "@/lib/streak";
 import { todayFor } from "@/lib/reading";
-import { gte, isNotNull, sql } from "drizzle-orm";
 import * as s from "@/db/schema";
 import { periodRange, startInstant } from "@/domain/periods";
 import { khartoumDate } from "@/lib/prayer";
@@ -33,10 +32,14 @@ async function myStats(db: typeof import("@/db").db, userId: string) {
   const now = new Date();
   const weekly  = periodRange("weekly",  khartoumDate(now))!;
   const monthly = periodRange("monthly", khartoumDate(now))!;
-  // one query per table with CASE columns per period
+  // startInstant returns a Date — convert to ISO string for Drizzle sql template
+  const wFrom = startInstant(weekly.from).toISOString();
+  const wTo   = startInstant(weekly.to).toISOString();
+  const mFrom = startInstant(monthly.from).toISOString();
+  const mTo   = startInstant(monthly.to).toISOString();
   const parts = await db.select({
-    weekly:  sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${startInstant(weekly.from)}  and ${s.readingSessions.finishedAt} < ${startInstant(weekly.to)}))::int`,
-    monthly: sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${startInstant(monthly.from)} and ${s.readingSessions.finishedAt} < ${startInstant(monthly.to)}))::int`,
+    weekly:  sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${wFrom}::timestamptz  and ${s.readingSessions.finishedAt} < ${wTo}::timestamptz))::int`,
+    monthly: sql<number>`(count(*) filter (where ${s.readingSessions.finishedAt} >= ${mFrom}::timestamptz and ${s.readingSessions.finishedAt} < ${mTo}::timestamptz))::int`,
     allTime: sql<number>`count(*)::int`,
   }).from(s.readingSessions)
     .where(and(eq(s.readingSessions.userId, userId), isNotNull(s.readingSessions.finishedAt), isNull(s.readingSessions.undoneAt)));
@@ -61,6 +64,7 @@ export async function GET() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  try {
   // Get full user data
   const [user] = await db.select().from(users).where(eq(users.id, actor.id));
   if (!user) {
@@ -117,6 +121,11 @@ export async function GET() {
       commitment: stats.commitment,
     },
   });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("[api/profile GET]", msg);
+    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+  }
 }
 
 export async function PATCH(req: Request) {
