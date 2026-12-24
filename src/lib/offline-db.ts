@@ -83,6 +83,15 @@ export async function loadPageCache<T>(key: string): Promise<T | null> {
 export async function enqueue(a: QueuedAction) {
   const db = await open();
   await new Promise<void>((res, rej) => { const tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").add(a); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  // Register a Background Sync so the browser can flush the queue even if the
+  // tab is closed. Falls back silently on browsers without the API (iOS < 16.4,
+  // Firefox) — the existing window.online handler in SyncManager covers them.
+  try {
+    if ("serviceWorker" in navigator && "SyncManager" in window) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.sync.register("eqraa-reading-sync");
+    }
+  } catch { /* non-critical — queue will flush on next app open */ }
 }
 async function listQueue(): Promise<{ key: IDBValidKey; value: QueuedAction }[]> {
   const db = await open();
