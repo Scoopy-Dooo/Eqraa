@@ -11,7 +11,7 @@ const audit = (tx: Db, actor: string, action: string, type: string, id: string, 
 export const fullName = (f: string, l?: string | null) => [f, l].filter(Boolean).join(" ");
 export async function listUsers(db: Db, i: { q?: string; filter?: "all" | "unassigned" | "assigned"; limit?: number } = {}) {
   const q = i.q?.trim().replace(/[\\%_]/g, "\\$&"), like = (c: AnyPgColumn) => ilike(c, `%${q}%`);
-  return db.select({ id: s.users.id, firstName: s.users.firstName, lastName: s.users.lastName, phone: s.users.phoneE164, status: s.users.status, createdAt: s.users.createdAt, groupId: s.groups.id, groupName: s.groups.name, slot: s.groupMembers.slot })
+  return db.select({ id: s.users.id, firstName: s.users.firstName, lastName: s.users.lastName, phone: s.users.phoneE164, status: s.users.status, createdAt: s.users.createdAt, groupId: s.groups.id, groupName: s.groups.name, slot: s.groupMembers.slot, avatarKey: s.users.avatarKey })
     .from(s.users).leftJoin(s.groupMembers, and(eq(s.groupMembers.userId, s.users.id), isNull(s.groupMembers.leftAt))).leftJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId))
     .where(and(q ? or(like(s.users.firstName), like(s.users.lastName), like(s.users.phoneE164)) : undefined, i.filter === "unassigned" ? isNull(s.groupMembers.id) : i.filter === "assigned" ? isNotNull(s.groupMembers.id) : undefined))
     .orderBy(desc(s.users.createdAt)).limit(i.limit ?? 100);

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FocusTrap } from "@/components/FocusTrap";
 import { Avatar } from "@/components/Avatar";
 import { AvatarBuilder } from "@/components/AvatarBuilder";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -29,29 +30,76 @@ type ModalType = "avatar" | "name" | "phone" | "pin" | null;
 
 // ── Reusable Modal shell ───────────────────────────────────────────────────────
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const titleId = useId();
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 space-y-4
-          animate-[slide-up_.25s_ease]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">{title}</h2>
-          <button
-            onClick={onClose}
-            aria-label="إغلاق"
-            className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line transition-colors"
-          >
-            ✕
-          </button>
+      <FocusTrap>
+        <div
+          className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 space-y-4
+            animate-[slide-up_.25s_ease]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between">
+            <h2 id={titleId} className="text-xl font-bold">{title}</h2>
+            <button
+              onClick={onClose}
+              aria-label="إغلاق"
+              className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </FocusTrap>
       <style>{`@keyframes slide-up { from { transform: translateY(2rem); opacity: 0; } to { transform: translateY(0); opacity: 1; } }`}</style>
+    </div>
+  );
+}
+
+// ── Avatar Modal ───────────────────────────────────────────────────────────────
+function AvatarModal({ onClose, avatarConfig, gender, onSave, saving, error }: {
+  onClose: () => void;
+  avatarConfig: ReturnType<typeof import("@/lib/avataaars").parseAvatarKey>;
+  gender: "male" | "female";
+  onSave: (key: string) => Promise<void>;
+  saving: boolean;
+  error: string;
+}) {
+  const titleId = useId();
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
+      <FocusTrap>
+        <div
+          className="w-full max-w-lg max-h-[90vh] overflow-auto rounded-2xl border border-line bg-surface p-6"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <h2 id={titleId} className="text-xl font-bold">خصّص صورتك</h2>
+            <button onClick={onClose} aria-label="إغلاق" className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line">✕</button>
+          </div>
+          <AvatarBuilder
+            initialConfig={avatarConfig}
+            gender={gender}
+            onSave={onSave}
+            onCancel={onClose}
+            saving={saving}
+            error={error}
+          />
+        </div>
+      </FocusTrap>
     </div>
   );
 }
@@ -387,28 +435,14 @@ export default function ProfilePage() {
 
       {/* Avatar — full-width bottom sheet on mobile */}
       {modal === "avatar" && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
-          onClick={closeModal}
-        >
-          <div
-            className="w-full max-w-lg max-h-[90vh] overflow-auto rounded-2xl border border-line bg-surface p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">خصّص صورتك</h2>
-              <button onClick={closeModal} aria-label="إغلاق" className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line">✕</button>
-            </div>
-            <AvatarBuilder
-              initialConfig={avatarConfig}
-              gender={user.gender}
-              onSave={handleSaveAvatar}
-              onCancel={closeModal}
-              saving={saving}
-              error={error}
-            />
-          </div>
-        </div>
+        <AvatarModal
+          onClose={closeModal}
+          avatarConfig={avatarConfig}
+          gender={user.gender}
+          onSave={handleSaveAvatar}
+          saving={saving}
+          error={error}
+        />
       )}
 
       {/* Name */}

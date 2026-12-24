@@ -11,6 +11,7 @@ import { Bell } from "@/components/Bell";
 import { SyncManager } from "@/components/SyncManager";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { PageProgress } from "@/components/PageProgress";
+import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Suspense fallback={null}><PageProgress /></Suspense>
       <ServiceWorkerRegister />
       <SyncManager />
+      <PwaInstallPrompt />
       <header className="flex items-center justify-between py-2 lg:hidden"><Logo size={36} /><div className="flex items-center gap-2"><Bell initialCount={n} userId={me.id} /><ThemeToggle /></div></header>
       <div id="main">{children}</div>
       <BottomNav />
