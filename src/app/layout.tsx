@@ -94,6 +94,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html lang={defaultLocale} dir={dir(defaultLocale)} suppressHydrationWarning>
       <head>
+        <meta name="google-site-verification" content="6zedN95CygzJMyIiYs1YLf-xhKvOYjb3fZJZVQhvt3Q" />
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body>
