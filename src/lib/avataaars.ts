@@ -202,12 +202,10 @@ export function parseAvatarKey(key: string): AvatarConfig {
 }
 
 /**
- * Strict validation for avatar keys arriving at trust boundaries (register, profile PATCH).
- * Unlike parseAvatarKey, this THROWS on malformed JSON or unknown enum values, so bad input
- * is rejected at the door instead of being stored and silently degrading every render.
- * Allowed values mirror the /api/avatar proxy allow-list — keep both in sync.
+ * Single source of truth for all avatar enum values.
+ * Re-exported so /api/avatar/route.ts can import instead of duplicating.
  */
-const AVATAR_ENUMS: Record<string, readonly string[]> = {
+export const AVATAR_ENUMS: Record<string, readonly string[]> = {
   avatarStyle: ["Circle", "Transparent"],
   topType: ["NoHair", "Eyepatch", "Hat", "Hijab", "Turban", "WinterHat1", "WinterHat2", "WinterHat3", "WinterHat4",
     "LongHairBigHair", "LongHairBob", "LongHairBun", "LongHairCurly", "LongHairCurvy", "LongHairDreads", "LongHairFrida",
@@ -225,6 +223,67 @@ const AVATAR_ENUMS: Record<string, readonly string[]> = {
   eyebrowType: ["Angry", "AngryNatural", "Default", "DefaultNatural", "FlatNatural", "RaisedExcited", "RaisedExcitedNatural", "SadConcerned", "SadConcernedNatural", "UnibrowNatural", "UpDown", "UpDownNatural"],
   mouthType: ["Concerned", "Default", "Disbelief", "Eating", "Grimace", "Sad", "ScreamOpen", "Serious", "Smile", "Tongue", "Twinkle", "Vomit"],
   skinColor: ["Tanned", "Yellow", "Pale", "Light", "Brown", "DarkBrown", "Black"],
+};
+
+/** Arabic display labels for every avatar enum value shown in the builder UI. */
+export const AVATAR_LABELS: Record<string, Record<string, string>> = {
+  topType: {
+    NoHair: "بدون شعر", Eyepatch: "رقعة عين", Hat: "قبعة", Hijab: "حجاب", Turban: "عمامة",
+    WinterHat1: "قبعة شتاء ١", WinterHat2: "قبعة شتاء ٢", WinterHat3: "قبعة شتاء ٣", WinterHat4: "قبعة شتاء ٤",
+    LongHairBigHair: "شعر طويل كثيف", LongHairBob: "بوب", LongHairBun: "كعكة", LongHairCurly: "مجعد",
+    LongHairCurvy: "متموج", LongHairDreads: "ضفائر", LongHairFrida: "فريدا", LongHairFro: "أفرو",
+    LongHairFroBand: "أفرو مع ربطة", LongHairNotTooLong: "متوسط الطول", LongHairShavedSides: "جوانب محلوقة",
+    LongHairMiaWallace: "ميا والاس", LongHairStraight: "ناعم", LongHairStraight2: "ناعم ٢",
+    LongHairStraightStrand: "ناعم مع خصلة",
+    ShortHairDreads01: "ضفائر قصيرة ١", ShortHairDreads02: "ضفائر قصيرة ٢", ShortHairFrizzle: "مجعد قصير",
+    ShortHairShaggyMullet: "موليت", ShortHairShortCurly: "مجعد قصير جداً", ShortHairShortFlat: "أملس قصير",
+    ShortHairShortRound: "مستدير", ShortHairShortWaved: "متموج قصير", ShortHairSides: "جانبي",
+    ShortHairTheCaesar: "قيصر", ShortHairTheCaesarSidePart: "قيصر جانبي",
+  },
+  hairColor: {
+    Auburn: "بني محمر", Black: "أسود", Blonde: "أشقر", BlondeGolden: "أشقر ذهبي",
+    Brown: "بني", BrownDark: "بني غامق", PastelPink: "وردي فاتح", Blue: "أزرق",
+    Platinum: "بلاتيني", Red: "أحمر", SilverGray: "رمادي فضي",
+  },
+  facialHairType: {
+    Blank: "بدون", BeardMedium: "لحية متوسطة", BeardLight: "لحية خفيفة",
+    BeardMagestic: "لحية كاملة", MoustacheFancy: "شارب أنيق", MoustacheMagnum: "شارب ماغنوم",
+  },
+  accessoriesType: {
+    Blank: "بدون", Kurt: "نظارة كيرت", Prescription01: "نظارة طبية ١",
+    Prescription02: "نظارة طبية ٢", Round: "نظارة دائرية", Sunglasses: "نظارة شمس", Wayfarers: "وايفاررز",
+  },
+  clotheType: {
+    BlazerShirt: "بليزر وقميص", BlazerSweater: "بليزر وسويتر", CollarSweater: "سويتر بياقة",
+    GraphicShirt: "تيشرت مطبوع", Hoodie: "هودي", Overall: "أوفرول",
+    ShirtCrewNeck: "تيشرت دائري", ShirtScoopNeck: "تيشرت واسع", ShirtVNeck: "تيشرت V",
+  },
+  clotheColor: {
+    Black: "أسود", Blue01: "أزرق ١", Blue02: "أزرق ٢", Blue03: "أزرق ٣",
+    Gray01: "رمادي ١", Gray02: "رمادي ٢", Heather: "هيذر", PastelBlue: "أزرق فاتح",
+    PastelGreen: "أخضر فاتح", PastelOrange: "برتقالي فاتح", PastelRed: "أحمر فاتح",
+    PastelYellow: "أصفر فاتح", Pink: "وردي", Red: "أحمر", White: "أبيض",
+  },
+  eyeType: {
+    Close: "مغمضة", Cry: "دموع", Default: "عادي", Dizzy: "دوار", EyeRoll: "تقليب عيون",
+    Happy: "سعيد", Hearts: "قلوب", Side: "جانبي", Squint: "ضيق", Surprised: "مندهش",
+    Wink: "غمزة", WinkWacky: "غمزة مجنونة",
+  },
+  eyebrowType: {
+    Angry: "غاضب", AngryNatural: "غاضب طبيعي", Default: "عادي", DefaultNatural: "عادي طبيعي",
+    FlatNatural: "مستقيم", RaisedExcited: "مرفوع", RaisedExcitedNatural: "مرفوع طبيعي",
+    SadConcerned: "حزين", SadConcernedNatural: "حزين طبيعي", UnibrowNatural: "أحادي",
+    UpDown: "فوق وتحت", UpDownNatural: "فوق وتحت طبيعي",
+  },
+  mouthType: {
+    Concerned: "قلق", Default: "عادي", Disbelief: "لا يصدق", Eating: "يأكل",
+    Grimace: "تجهم", Sad: "حزين", ScreamOpen: "صراخ", Serious: "جدي",
+    Smile: "ابتسامة", Tongue: "لسان", Twinkle: "بريق", Vomit: "غثيان",
+  },
+  skinColor: {
+    Tanned: "أسمر فاتح", Yellow: "أصفر", Pale: "شاحب", Light: "فاتح",
+    Brown: "بني", DarkBrown: "بني غامق", Black: "أسود",
+  },
 };
 
 export function assertValidAvatarKey(key: string): void {

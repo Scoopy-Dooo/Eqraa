@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { AvatarBuilder } from "@/components/AvatarBuilder";
@@ -20,33 +20,75 @@ type ProfileData = {
     gender: "male" | "female";
     avatarKey: string;
   };
-  membership: {
-    groupName: string;
-    slot: number;
-    currentPart: number | null;
-  } | null;
+  membership: { groupName: string; slot: number; currentPart: number | null } | null;
   streak: { current: number; protections: number };
-  stats: {
-    weeklyParts: number;
-    monthlyParts: number;
-    allTimeParts: number;
-    commitment: number;
-  };
+  stats: { weeklyParts: number; monthlyParts: number; allTimeParts: number; commitment: number };
 };
 
 type ModalType = "avatar" | "name" | "phone" | "pin" | null;
 
+// ── Reusable Modal shell ───────────────────────────────────────────────────────
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 space-y-4
+          animate-[slide-up_.25s_ease]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold">{title}</h2>
+          <button
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+      <style>{`@keyframes slide-up { from { transform: translateY(2rem); opacity: 0; } to { transform: translateY(0); opacity: 1; } }`}</style>
+    </div>
+  );
+}
+
+// ── Commitment bar ─────────────────────────────────────────────────────────────
+function CommitmentBar({ value }: { value: number }) {
+  const color = value >= 80 ? "bg-primary" : value >= 50 ? "bg-dawn" : "bg-danger";
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between text-sm">
+        <span className="text-muted">{p.commitment}</span>
+        <span className="font-bold">{value}%</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-line">
+        <div
+          className={`h-full ${color} transition-all duration-700`}
+          style={{ width: `${value}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ── Main page ──────────────────────────────────────────────────────────────────
 export default function ProfilePage() {
-  const router   = useRouter();
-  const [data, setData]       = useState<ProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
+  useRouter(); // keep for future navigation
+  const [data,      setData]      = useState<ProfileData | null>(null);
+  const [loading,   setLoading]   = useState(true);
   const [isOffline, setIsOffline] = useState(false);
-  const [modal, setModal]     = useState<ModalType>(null);
-  const [saving, setSaving]   = useState(false);
-  const [error, setError]     = useState("");
-  const [editName, setEditName]   = useState({ firstName: "", lastName: "" });
+  const [modal,     setModal]     = useState<ModalType>(null);
+  const [saving,    setSaving]    = useState(false);
+  const [error,     setError]     = useState("");
+  const [success,   setSuccess]   = useState("");
+  const [editName,  setEditName]  = useState({ firstName: "", lastName: "" });
   const [editPhone, setEditPhone] = useState("");
-  const [editPin, setEditPin]     = useState({ current: "", new: "", confirm: "" });
+  const [editPin,   setEditPin]   = useState({ current: "", new: "", confirm: "" });
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -54,25 +96,30 @@ export default function ProfilePage() {
       .then((d: ProfileData) => {
         setData(d);
         setLoading(false);
-        // cache for next offline visit
         import("@/lib/offline-db")
           .then(({ savePageCache }) => savePageCache("profile", d).catch(() => {}));
       })
       .catch(() => {
         import("@/lib/offline-db")
           .then(({ loadPageCache }) =>
-            loadPageCache<ProfileData>("profile")
-              .then((cached) => {
-                setData(cached);
-                setIsOffline(!!cached);
-                setLoading(false);
-              })
-              .catch(() => setLoading(false))
+            loadPageCache<ProfileData>("profile").then((cached) => {
+              setData(cached);
+              setIsOffline(!!cached);
+              setLoading(false);
+            }).catch(() => setLoading(false))
           );
       });
   }, []);
 
-  /* ── Loading skeleton ───────────────────────────────────────────── */
+  function showSuccess(msg: string) {
+    setSuccess(msg);
+    if (successTimer.current) clearTimeout(successTimer.current);
+    successTimer.current = setTimeout(() => setSuccess(""), 3000);
+  }
+
+  const closeModal = () => { setModal(null); setError(""); setSaving(false); };
+
+  /* ── Loading skeleton ─────────────────────────────────────────────────────── */
   if (loading) {
     return (
       <main className="mt-6 space-y-4 animate-pulse">
@@ -83,7 +130,7 @@ export default function ProfilePage() {
     );
   }
 
-  /* ── No data at all (never visited online) ──────────────────────── */
+  /* ── No data (never visited online) ──────────────────────────────────────── */
   if (!data) {
     return (
       <main className="mt-6 text-center space-y-3">
@@ -94,21 +141,29 @@ export default function ProfilePage() {
     );
   }
 
-  /* ── Helpers ────────────────────────────────────────────────────── */
-  const closeModal = () => { setModal(null); setError(""); setSaving(false); };
+  const { user, membership, streak, stats } = data;
 
-  const openAvatarModal = () => { setModal("avatar"); setError(""); };
-  const openNameModal   = () => { setEditName({ firstName: data.user.firstName, lastName: data.user.lastName || "" }); setModal("name"); setError(""); };
-  const openPhoneModal  = () => { setEditPhone(""); setModal("phone"); setError(""); };
-  const openPinModal    = () => { setEditPin({ current: "", new: "", confirm: "" }); setModal("pin"); setError(""); };
+  let avatarConfig;
+  try { avatarConfig = parseAvatarKey(user.avatarKey); }
+  catch { avatarConfig = getDefaultAvatarConfig(); }
 
+  const inputCls    = "w-full min-h-11 rounded-xl border border-line bg-surface px-4";
+  const btnPrimary  = "flex-1 min-h-11 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50";
+  const btnSecondary = "flex-1 min-h-11 rounded-xl border border-line font-semibold";
+
+  /* ── Handlers ─────────────────────────────────────────────────────────────── */
   const handleSaveAvatar = async (avatarKey: string) => {
     setSaving(true); setError("");
     try {
-      const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar: avatarKey }) });
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar: avatarKey }),
+      });
       if (!res.ok) throw new Error();
       setData((prev) => prev ? { ...prev, user: { ...prev.user, avatarKey } } : null);
       closeModal();
+      showSuccess("تم تحديث الصورة ✓");
     } catch { setError(p.edit.error); }
     finally { setSaving(false); }
   };
@@ -117,26 +172,44 @@ export default function ProfilePage() {
     if (!editName.firstName.trim()) { setError("الاسم الأول مطلوب"); return; }
     setSaving(true); setError("");
     try {
-      const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ firstName: editName.firstName.trim(), lastName: editName.lastName.trim() || null }) });
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: editName.firstName.trim(),
+          lastName:  editName.lastName.trim() || null,
+        }),
+      });
       if (!res.ok) throw new Error();
-      setData((prev) => prev ? { ...prev, user: { ...prev.user, firstName: editName.firstName.trim(), lastName: editName.lastName.trim() || null } } : null);
+      setData((prev) => prev
+        ? { ...prev, user: { ...prev.user, firstName: editName.firstName.trim(), lastName: editName.lastName.trim() || null } }
+        : null
+      );
       closeModal();
+      showSuccess("تم تحديث الاسم ✓");
     } catch { setError(p.edit.error); }
     finally { setSaving(false); }
   };
 
   const handleSavePhone = async () => {
-    // editPhone now contains a full E.164 value from PhoneInput
     if (!editPhone.startsWith("+")) { setError("اختر الدولة وأدخل رقمك"); return; }
     setSaving(true); setError("");
     try {
-      const res = await fetch("/api/profile/phone", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ newPhone: editPhone }) });
+      const res = await fetch("/api/profile/phone", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPhone: editPhone }),
+      });
       const json = await res.json();
       if (!res.ok) {
-        const msgs: Record<string, string> = { phone_taken: "الرقم مُستخدَم مسبقًا", invalid_phone: "الرقم غير صحيح", rate_limited: "محاولات كثيرة، حاول لاحقًا" };
-        setError(msgs[json.error] ?? p.phoneChange.error); return;
+        const msgs: Record<string, string> = {
+          phone_taken:   "الرقم مُستخدَم مسبقًا",
+          invalid_phone: "الرقم غير صحيح",
+          rate_limited:  "محاولات كثيرة، حاول لاحقًا",
+        };
+        setError(msgs[json.error] ?? p.phoneChange.error);
+        return;
       }
-      // phone change revokes every session — go back to login
       window.location.href = "/login";
     } catch { setError(p.phoneChange.error); }
     finally { setSaving(false); }
@@ -148,26 +221,27 @@ export default function ProfilePage() {
     if (!/^\d{6}$/.test(editPin.new)) { setError(p.pin.weak); return; }
     setSaving(true); setError("");
     try {
-      const res = await fetch("/api/profile/pin", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPin: editPin.current, newPin: editPin.new }) });
+      const res = await fetch("/api/profile/pin", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPin: editPin.current, newPin: editPin.new }),
+      });
       const json = await res.json();
       if (!res.ok) {
-        const msgs: Record<string, string> = { wrong_current_pin: p.pin.wrong, weak_pin: p.pin.weak, rate_limited: "محاولات كثيرة، حاول لاحقًا" };
-        setError(msgs[json.error] ?? p.pin.error); return;
+        const msgs: Record<string, string> = {
+          wrong_current_pin: p.pin.wrong,
+          weak_pin:          p.pin.weak,
+          rate_limited:      "محاولات كثيرة، حاول لاحقًا",
+        };
+        setError(msgs[json.error] ?? p.pin.error);
+        return;
       }
       window.location.href = "/login";
     } catch { setError(p.pin.error); }
     finally { setSaving(false); }
   };
 
-  const { user, membership, streak, stats } = data;
-  let avatarConfig;
-  try { avatarConfig = parseAvatarKey(user.avatarKey); }
-  catch { avatarConfig = getDefaultAvatarConfig(); }
-
-  const inputCls = "w-full min-h-11 rounded-xl border border-line bg-surface px-4";
-  const btnPrimary = "flex-1 min-h-11 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50";
-  const btnSecondary = "flex-1 min-h-11 rounded-xl border border-line font-semibold";
-
+  /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
     <main className="mt-6 space-y-6">
       <h1 className="text-2xl font-bold">{p.title}</h1>
@@ -179,127 +253,249 @@ export default function ProfilePage() {
         </p>
       )}
 
-      {/* Personal Info */}
+      {/* Success toast */}
+      {success && (
+        <p role="status" className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary">
+          {success}
+        </p>
+      )}
+
+      {/* ── Personal info card ──────────────────────────────────────────────── */}
       <section className="rounded-2xl border border-line bg-surface p-6 space-y-4">
         <div className="flex items-center gap-4">
-          <button onClick={openAvatarModal} className="focus:outline-none focus:ring-2 focus:ring-primary rounded-full" disabled={isOffline}>
-            <Avatar k={user.avatarKey} size={64} />
+          <button
+            onClick={() => { if (!isOffline) setModal("avatar"); }}
+            className="focus:outline-none focus:ring-2 focus:ring-primary rounded-full relative group"
+            disabled={isOffline}
+            aria-label="تغيير الصورة"
+          >
+            <Avatar k={user.avatarKey} size={72} />
+            {!isOffline && (
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs">
+                تغيير
+              </span>
+            )}
           </button>
-          <div className="flex-1">
-            <h2 className="text-xl font-bold">{user.firstName} {user.lastName || ""}</h2>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-xl font-bold truncate">{user.firstName} {user.lastName ?? ""}</h2>
             <p className="text-sm text-muted">{user.phoneE164}</p>
+            <p className="text-xs text-muted mt-0.5">{user.gender === "male" ? p.male : p.female}</p>
           </div>
         </div>
 
-        <div className="grid gap-3 border-t border-line pt-4">
-          <div className="flex justify-between">
-            <span className="text-muted">{p.gender}</span>
-            <span className="font-semibold">{user.gender === "male" ? p.male : p.female}</span>
+        {/* Membership info */}
+        {membership && (
+          <div className="grid gap-2 border-t border-line pt-4 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted">{p.currentGroup}</span>
+              <span className="font-semibold">{membership.groupName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted">{p.slot}</span>
+              <span className="font-semibold">{membership.slot}</span>
+            </div>
+            {membership.currentPart && (
+              <div className="flex justify-between">
+                <span className="text-muted">{p.currentPart}</span>
+                <span className="font-semibold text-primary">الجزء {membership.currentPart}</span>
+              </div>
+            )}
           </div>
-          {membership && (
-            <>
-              <div className="flex justify-between"><span className="text-muted">{p.currentGroup}</span><span className="font-semibold">{membership.groupName}</span></div>
-              <div className="flex justify-between"><span className="text-muted">{p.slot}</span><span className="font-semibold">{membership.slot}</span></div>
-              {membership.currentPart && <div className="flex justify-between"><span className="text-muted">{p.currentPart}</span><span className="font-semibold">{membership.currentPart}</span></div>}
-            </>
-          )}
-          {!membership && <div className="text-center text-muted">{p.noGroup}</div>}
-        </div>
+        )}
+        {!membership && <p className="text-sm text-center text-muted border-t border-line pt-4">{p.noGroup}</p>}
 
-        {/* Edit buttons — hidden offline (can't save) */}
+        {/* Edit buttons */}
         {!isOffline && (
-          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line">
-            <button onClick={openNameModal} className="min-h-11 rounded-xl border border-line px-4 py-2 text-sm font-semibold">تعديل الاسم</button>
-            <button onClick={openPhoneModal} className="min-h-11 rounded-xl border border-line px-4 py-2 text-sm font-semibold">تغيير الهاتف</button>
-            <button onClick={openPinModal} className="col-span-2 min-h-11 rounded-xl border border-line px-4 py-2 text-sm font-semibold">{p.changePin}</button>
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-line">
+            <button
+              onClick={() => { setEditName({ firstName: user.firstName, lastName: user.lastName || "" }); setModal("name"); setError(""); }}
+              className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+            >
+              ✏️ تعديل الاسم
+            </button>
+            <button
+              onClick={() => { setEditPhone(""); setModal("phone"); setError(""); }}
+              className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+            >
+              📱 تغيير الهاتف
+            </button>
+            <button
+              onClick={() => { setEditPin({ current: "", new: "", confirm: "" }); setModal("pin"); setError(""); }}
+              className="col-span-2 min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+            >
+              🔒 {p.changePin}
+            </button>
           </div>
         )}
       </section>
 
-      {/* Stats */}
-      <section className="rounded-2xl border border-line bg-surface p-6 space-y-4">
+      {/* ── Stats card ──────────────────────────────────────────────────────── */}
+      <section className="rounded-2xl border border-line bg-surface p-6 space-y-5">
         <h2 className="text-lg font-bold">{p.stats}</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="text-center"><p className="text-3xl font-bold text-primary">{streak.current}</p><p className="text-sm text-muted">{p.streak}</p></div>
-          <div className="text-center"><p className="text-3xl font-bold text-dawn-text">{streak.protections}</p><p className="text-sm text-muted">{p.protections}</p></div>
+
+        {/* Streak + protections */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
+            <p className="text-3xl font-bold text-primary">{streak.current}</p>
+            <p className="text-xs text-muted mt-1">🔥 {p.streak}</p>
+          </div>
+          <div className="rounded-xl bg-dawn/10 border border-dawn/20 p-4 text-center">
+            <p className="text-3xl font-bold text-dawn-text">{streak.protections}</p>
+            <p className="text-xs text-muted mt-1">🛡 {p.protections}</p>
+          </div>
         </div>
-        <div className="border-t border-line pt-4 space-y-3">
-          <h3 className="font-semibold">{p.partsRead}</h3>
-          <div className="flex justify-between"><span className="text-muted">{p.weekly}</span><span className="font-semibold">{stats.weeklyParts}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{p.monthly}</span><span className="font-semibold">{stats.monthlyParts}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{p.allTime}</span><span className="font-semibold">{stats.allTimeParts}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{p.commitment}</span><span className="font-semibold">{stats.commitment}%</span></div>
+
+        {/* Parts read */}
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-muted">{p.partsRead}</h3>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { label: p.weekly,  value: stats.weeklyParts  },
+              { label: p.monthly, value: stats.monthlyParts },
+              { label: p.allTime, value: stats.allTimeParts },
+            ].map(({ label, value }) => (
+              <div key={label} className="rounded-xl border border-line bg-surface p-3">
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-xs text-muted mt-0.5">{label}</p>
+              </div>
+            ))}
+          </div>
         </div>
+
+        {/* Commitment bar */}
+        <CommitmentBar value={stats.commitment} />
       </section>
 
-      {/* Actions */}
+      {/* ── Action links ────────────────────────────────────────────────────── */}
       <div className="space-y-3">
-        <Link href="/notifications" className="block min-h-11 rounded-xl border border-line bg-surface px-4 py-3 text-center font-semibold">{p.notificationSettings}</Link>
-        <Link href="/history" className="block min-h-11 rounded-xl border border-line bg-surface px-4 py-3 text-center font-semibold">{p.history}</Link>
+        <Link href="/notifications" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
+          🔔 <span>{p.notificationSettings}</span>
+        </Link>
+        <Link href="/history" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
+          📋 <span>{p.history}</span>
+        </Link>
         <LogoutButton />
       </div>
 
-      {/* ── Modals ──────────────────────────────────────────────────── */}
+      {/* ══ Modals ══════════════════════════════════════════════════════════════ */}
 
+      {/* Avatar — full-width bottom sheet on mobile */}
       {modal === "avatar" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeModal}>
-          <div className="max-w-2xl w-full max-h-[90vh] overflow-auto rounded-2xl border border-line bg-surface p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold mb-4">خصّص صورتك</h2>
-            <AvatarBuilder initialConfig={avatarConfig} gender={user.gender} onSave={handleSaveAvatar} onCancel={closeModal} saving={saving} error={error} />
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+          onClick={closeModal}
+        >
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-auto rounded-2xl border border-line bg-surface p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">خصّص صورتك</h2>
+              <button onClick={closeModal} aria-label="إغلاق" className="size-8 flex items-center justify-center rounded-full text-muted hover:bg-line">✕</button>
+            </div>
+            <AvatarBuilder
+              initialConfig={avatarConfig}
+              gender={user.gender}
+              onSave={handleSaveAvatar}
+              onCancel={closeModal}
+              saving={saving}
+              error={error}
+            />
           </div>
         </div>
       )}
 
+      {/* Name */}
       {modal === "name" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeModal}>
-          <div className="max-w-md w-full rounded-2xl border border-line bg-surface p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold">{p.edit.title}</h2>
-            <div className="space-y-3">
-              <label className="grid gap-1 text-sm">{p.edit.firstName}<input type="text" value={editName.firstName} onChange={(e) => setEditName((x) => ({ ...x, firstName: e.target.value }))} className={inputCls} maxLength={30} /></label>
-              <label className="grid gap-1 text-sm">{p.edit.lastName}<input type="text" value={editName.lastName} onChange={(e) => setEditName((x) => ({ ...x, lastName: e.target.value }))} className={inputCls} maxLength={30} /></label>
-            </div>
-            {error && <p className="text-sm text-danger">{error}</p>}
-            <div className="flex gap-3">
-              <button onClick={handleSaveName} disabled={saving} className={btnPrimary}>{saving ? "جاري الحفظ…" : p.edit.save}</button>
-              <button onClick={closeModal} className={btnSecondary}>{p.edit.cancel}</button>
-            </div>
+        <Modal title={p.edit.title} onClose={closeModal}>
+          <div className="space-y-3">
+            <label className="grid gap-1 text-sm">
+              {p.edit.firstName}
+              <input
+                type="text"
+                value={editName.firstName}
+                onChange={(e) => setEditName((x) => ({ ...x, firstName: e.target.value }))}
+                className={inputCls}
+                maxLength={30}
+                autoFocus
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              {p.edit.lastName}
+              <input
+                type="text"
+                value={editName.lastName}
+                onChange={(e) => setEditName((x) => ({ ...x, lastName: e.target.value }))}
+                className={inputCls}
+                maxLength={30}
+              />
+            </label>
           </div>
-        </div>
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <div className="flex gap-3">
+            <button onClick={handleSaveName} disabled={saving} className={btnPrimary}>
+              {saving ? "جارٍ الحفظ…" : p.edit.save}
+            </button>
+            <button onClick={closeModal} className={btnSecondary}>{p.edit.cancel}</button>
+          </div>
+        </Modal>
       )}
 
+      {/* Phone */}
       {modal === "phone" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeModal}>
-          <div className="max-w-md w-full rounded-2xl border border-line bg-surface p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold">{p.phoneChange.title}</h2>
-            <div className="grid gap-1 text-sm">
-              <span>{p.phoneChange.newPhone}</span>
-              <PhoneInput name="_phone_ui" onChange={(e164) => setEditPhone(e164)} />
-            </div>
-            {error && <p className="text-sm text-danger">{error}</p>}
-            <div className="flex gap-3">
-              <button onClick={handleSavePhone} disabled={saving} className={btnPrimary}>{saving ? "جاري الحفظ…" : p.phoneChange.save}</button>
-              <button onClick={closeModal} className={btnSecondary}>{p.phoneChange.cancel}</button>
-            </div>
+        <Modal title={p.phoneChange.title} onClose={closeModal}>
+          <div className="grid gap-1 text-sm">
+            <span>{p.phoneChange.newPhone}</span>
+            <PhoneInput name="_phone_ui" onChange={(e164) => setEditPhone(e164)} />
+            <p className="text-xs text-muted mt-1">
+              الرقم الحالي: <span dir="ltr">{user.phoneE164}</span>
+            </p>
           </div>
-        </div>
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <p className="text-xs text-muted rounded-xl bg-dawn/10 px-3 py-2 border border-dawn/20">
+            ⚠️ تغيير الهاتف سيُنهي جلستك الحالية وكل الجلسات الأخرى.
+          </p>
+          <div className="flex gap-3">
+            <button onClick={handleSavePhone} disabled={saving} className={btnPrimary}>
+              {saving ? "جارٍ الحفظ…" : p.phoneChange.save}
+            </button>
+            <button onClick={closeModal} className={btnSecondary}>{p.phoneChange.cancel}</button>
+          </div>
+        </Modal>
       )}
 
+      {/* PIN */}
       {modal === "pin" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeModal}>
-          <div className="max-w-md w-full rounded-2xl border border-line bg-surface p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold">{p.pin.title}</h2>
-            <div className="space-y-3">
-              <label className="grid gap-1 text-sm">{p.pin.currentPin}<input type="password" inputMode="numeric" value={editPin.current} onChange={(e) => setEditPin((x) => ({ ...x, current: e.target.value }))} maxLength={6} className={inputCls} dir="ltr" /></label>
-              <label className="grid gap-1 text-sm">{p.pin.newPin}<input type="password" inputMode="numeric" value={editPin.new} onChange={(e) => setEditPin((x) => ({ ...x, new: e.target.value }))} maxLength={6} className={inputCls} dir="ltr" /></label>
-              <label className="grid gap-1 text-sm">{p.pin.confirmPin}<input type="password" inputMode="numeric" value={editPin.confirm} onChange={(e) => setEditPin((x) => ({ ...x, confirm: e.target.value }))} maxLength={6} className={inputCls} dir="ltr" /></label>
-            </div>
-            {error && <p className="text-sm text-danger">{error}</p>}
-            <div className="flex gap-3">
-              <button onClick={handleSavePin} disabled={saving} className={btnPrimary}>{saving ? "جاري الحفظ…" : p.pin.save}</button>
-              <button onClick={closeModal} className={btnSecondary}>{p.pin.cancel}</button>
-            </div>
+        <Modal title={p.pin.title} onClose={closeModal}>
+          <div className="space-y-3">
+            {[
+              { label: p.pin.currentPin, key: "current" as const, autocomplete: "current-password" },
+              { label: p.pin.newPin,     key: "new"     as const, autocomplete: "new-password"     },
+              { label: p.pin.confirmPin, key: "confirm" as const, autocomplete: "new-password"     },
+            ].map(({ label, key, autocomplete }) => (
+              <label key={key} className="grid gap-1 text-sm">
+                {label}
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={editPin[key]}
+                  onChange={(e) => setEditPin((x) => ({ ...x, [key]: e.target.value }))}
+                  maxLength={6}
+                  autoComplete={autocomplete}
+                  className={inputCls}
+                  dir="ltr"
+                />
+              </label>
+            ))}
           </div>
-        </div>
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <div className="flex gap-3">
+            <button onClick={handleSavePin} disabled={saving} className={btnPrimary}>
+              {saving ? "جارٍ الحفظ…" : p.pin.save}
+            </button>
+            <button onClick={closeModal} className={btnSecondary}>{p.pin.cancel}</button>
+          </div>
+        </Modal>
       )}
     </main>
   );
