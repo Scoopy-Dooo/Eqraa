@@ -38,7 +38,7 @@ export function SideNav() {
   return (
     <nav
       aria-label="main"
-      className="fixed inset-y-0 end-0 hidden lg:flex w-64 flex-col border-s border-line bg-surface px-4 py-6 me-2"
+      className="fixed inset-y-0 end-0 hidden lg:flex w-64 flex-col border-s border-line bg-surface px-4 py-6 ms-2"
     >
       {/* Logo */}
       <div className="flex items-center gap-2 px-2 pb-6">
