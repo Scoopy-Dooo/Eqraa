@@ -76,7 +76,7 @@ function HistoryInner() {
             {data.missed.map((m) => (
               <div key={m.id} className="flex items-center justify-between rounded-xl border border-line bg-surface p-3">
                 <div>
-                  <span className="font-semibold">{k.part} {m.part}</span>
+                  <span className="font-semibold me-2">{k.part} {m.part} - </span>
                   <span className="mr-2 text-sm text-muted">{m.date}</span>
                 </div>
                 <Link href="/home" className="rounded-lg bg-primary px-3 py-1 text-sm font-semibold text-on-primary">
