@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   // Validate avatar JSON at the door — a malformed key would silently degrade every avatar render
   try { assertValidAvatarKey(b.data.avatarKey); } catch { return Response.json({ error: "invalid" }, { status: 400 }); }
   const [u] = await db.insert(users).values({ firstName: b.data.firstName, lastName: b.data.lastName, phoneE164: phone, pinHash: await hashPin(b.data.pin), gender: b.data.gender, avatarKey: b.data.avatarKey }).onConflictDoNothing().returning({ id: users.id });
-  if (!u) return Response.json({ error: "phoneTaken" }, { status: 409 });
+  if (!u) return Response.json({ error: "phone_taken" }, { status: 409 });
   await startSession(u.id);
   return Response.json({ ok: true }, { status: 201 });
 }

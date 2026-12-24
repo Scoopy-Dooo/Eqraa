@@ -240,7 +240,10 @@ export default function ProfilePage() {
   };
 
   const handleSavePhone = async () => {
-    if (!editPhone.startsWith("+")) { setError("اختر الدولة وأدخل رقمك"); return; }
+    if (!editPhone.startsWith("+") || editPhone.length < 7) {
+      setError("اختر الدولة وأدخل رقمك كاملاً");
+      return;
+    }
     setSaving(true); setError("");
     try {
       const res = await fetch("/api/profile/phone", {
@@ -252,8 +255,11 @@ export default function ProfilePage() {
       if (!res.ok) {
         const msgs: Record<string, string> = {
           phone_taken:   "الرقم مُستخدَم مسبقًا",
-          invalid_phone: "الرقم غير صحيح",
+          phoneTaken:    "الرقم مُستخدَم مسبقًا",
+          invalid_phone: "الرقم غير صحيح — تأكد من المفتاح الدولي",
+          invalidPhone:  "الرقم غير صحيح — تأكد من المفتاح الدولي",
           rate_limited:  "محاولات كثيرة، حاول لاحقًا",
+          rateLimited:   "محاولات كثيرة، حاول لاحقًا",
         };
         setError(msgs[json.error] ?? p.phoneChange.error);
         return;
@@ -486,7 +492,7 @@ export default function ProfilePage() {
         <Modal title={p.phoneChange.title} onClose={closeModal}>
           <div className="grid gap-1 text-sm">
             <span>{p.phoneChange.newPhone}</span>
-            <PhoneInput name="_phone_ui" onChange={(e164) => setEditPhone(e164)} />
+            <PhoneInput name="_phone_ui" onChange={(e164) => setEditPhone(e164)} showValidation />
             <p className="text-xs text-muted mt-1">
               الرقم الحالي: <span dir="ltr">{user.phoneE164}</span>
             </p>

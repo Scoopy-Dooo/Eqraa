@@ -19,6 +19,7 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
   const [gender, setGender]           = useState<"male" | "female">("male");
   const [avatarIndex, setAvatarIndex] = useState(0);
   const [showAllAvatars, setShowAllAvatars] = useState(false);
+  const [phone, setPhone] = useState(""); // tracks E.164 from PhoneInput
   const [err, setErr]   = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -27,8 +28,15 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
     setErr("");
+
+    // Client-side phone validation before hitting the server
+    if (!phone.startsWith("+") || phone.length < 7) {
+      setErr("أدخل رقم الهاتف بالمفتاح الدولي");
+      return;
+    }
+
+    setBusy(true);
     const f = new FormData(e.currentTarget);
     const avatarConfig = AVATAR_PRESETS[gender][avatarIndex];
     const avatarKey    = stringifyAvatarConfig({ ...avatarConfig, avatarStyle: "Circle" });
@@ -36,12 +44,12 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
       ? {
           firstName: f.get("firstName"),
           lastName:  f.get("lastName") || undefined,
-          phone:     f.get("phone"),
+          phone,
           pin:       f.get("pin"),
           gender,
           avatarKey,
         }
-      : { phone: f.get("phone"), pin: f.get("pin") };
+      : { phone, pin: f.get("pin") };
     try {
       const r = await fetch(`/api/auth/${mode}`, {
         method: "POST",
@@ -82,7 +90,13 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
         {/* Phone */}
         <div className="grid gap-1">
           <span className="text-sm">{u.phone}</span>
-          <PhoneInput name="phone" required autoComplete="tel" />
+          <PhoneInput
+            name="phone"
+            required
+            autoComplete="tel"
+            onChange={setPhone}
+            showValidation
+          />
         </div>
 
         {/* PIN */}
