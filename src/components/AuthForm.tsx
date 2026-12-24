@@ -63,7 +63,7 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
 
   return (
     <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6 py-10">
-      <Logo size={48} />
+      <Logo size={48} href="/" />
       <form onSubmit={submit} className="flex flex-col gap-4">
 
         {reg && (

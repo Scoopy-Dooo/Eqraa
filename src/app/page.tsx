@@ -25,7 +25,7 @@ const CTAButtons = () => (
 export default function Landing() {
   return (
     <main id="main">
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6"><Logo size={40} /><span className="text-xl font-bold">{t.brand}</span></header>
+      <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6"><Logo size={40} href="/" /><span className="text-xl font-bold">{t.brand}</span></header>
       <section className="mx-auto grid max-w-2xl gap-6 px-6 pb-10 pt-4 text-center lg:py-24">
         <DawnArc />
         <h1 className="text-4xl font-bold leading-tight sm:text-5xl">{l.hero.h1}</h1>

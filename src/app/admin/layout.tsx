@@ -4,6 +4,7 @@ import { getAdmin } from "@/lib/rbac";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminSideNav } from "@/components/AdminSideNav";
+import { AdminMobileNav } from "@/components/AdminMobileNav";
 import { ad } from "@/i18n/admin";
 export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -27,16 +28,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="mx-auto min-h-dvh max-w-screen-lg px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between py-2">
-        <div className="flex items-center gap-2"><Logo size={32} /><b>{ad.title}</b></div>
+        <div className="flex items-center gap-2"><Logo size={32} href="/admin" /><b>{ad.title}</b></div>
         <ThemeToggle />
       </header>
       <div className="lg:flex lg:gap-8">
         <AdminSideNav allowedLinks={allowedLinks} />
-        <nav aria-label="admin" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:hidden">
-          {links.filter((l) => l[2]).map(([href, label]) => (
-            <a key={href} href={href} className="min-h-11 shrink-0 rounded-full border border-line px-4 py-2 text-sm">{label}</a>
-          ))}
-        </nav>
+        <AdminMobileNav links={links.filter((l) => l[2]).map(([href, label]) => ({ href, label }))} />
         <div id="main" className="flex-1 min-w-0">{children}</div>
       </div>
     </div>
