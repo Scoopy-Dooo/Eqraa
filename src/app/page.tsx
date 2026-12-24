@@ -8,6 +8,14 @@ import { LeaderboardMock } from "@/components/landing/LeaderboardMock";
 import { NotificationMock } from "@/components/landing/NotificationMock";
 import { messages } from "@/i18n/messages";
 import { lp } from "@/i18n/landing";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "إقرأ | ختمة قرآن جماعية يومية",
+  description:
+    "تطبيق إقرأ: اقرأ جزءاً واحداً كل يوم مع مجموعتك وأكملوا ختمة القرآن معاً. نظام Rotation يضمن أن كل عضو يقرأ دوره يومياً. تابع Streak وترتيبك.",
+  alternates: { canonical: "https://eqraa-quraan.vercel.app" },
+};
 const t = messages.ar, l = lp.ar;
 const Section = ({ title, children, id }: { title?: string; children: React.ReactNode; id?: string }) => (
   <section id={id} className="mx-auto max-w-5xl px-6 py-16 sm:py-20 lg:py-24">
