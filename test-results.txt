@@ -1,62 +1,137 @@
 
 [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90me:/AI Projects/Eqraa[39m
 
- [32m✓[39m tests/rate-limit.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 3[2mms[22m[39m
- [32m✓[39m tests/rotation.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 8[2mms[22m[39m
- [32m✓[39m tests/streak.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 9[2mms[22m[39m
- [32m✓[39m tests/offline-db.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 18[2mms[22m[39m
- [32m✓[39m tests/auth.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 185[2mms[22m[39m
+ [32m✓[39m tests/rate-limit.test.ts[2m > [22mblocks after max hits and recovers after the window
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 1 day 1 -> part 1
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 30 day 1 -> part 30
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 1 day 2 -> part 2
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 30 day 2 -> part 1
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 10 day 2 -> part 11
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 10 day 3 -> part 12
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 1 day 20 -> part 20
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 12 day 20 -> part 1
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mslot 1 day 31 -> part 1
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mhonours startOffset
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mfull group covers all 30 parts each day
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mevery slot reads all 30 parts over 30 days
+ [32m✓[39m tests/rotation.test.ts[2m > [22mBR-R1 rotation[2m > [22mrejects invalid input
+ [32m✓[39m tests/rotation.test.ts[2m > [22mdayNumber[2m > [22mcounts from 1
+ [32m✓[39m tests/rotation.test.ts[2m > [22mdayNumber[2m > [22mrejects dates before start
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22mstarts with no protection and earns one at exactly 15 days
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22mcaps protections at 2
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22ma miss with protection keeps the streak and uses one protection
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22ma miss without protection resets the streak, keeps best
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22mprotected days do not advance the 15-day counter
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22mnothing to protect at streak 0, so protections are kept
+ [32m✓[39m tests/streak.test.ts[2m > [22mcomputeStreak (BR-S)[2m > [22mafter a break, protections earned earlier are kept and the counter restarts
+ [32m✓[39m tests/streak.test.ts[2m > [22mperiodRange[2m > [22mweek starts on Saturday
+ [32m✓[39m tests/streak.test.ts[2m > [22mperiodRange[2m > [22mmonth and all
+ [32m✓[39m tests/offline-db.test.ts[2m > [22moffline queue (client-side, BR-O1)[2m > [22mqueues and flushes in FIFO order, dequeuing only what the server accepted
+ [32m✓[39m tests/offline-db.test.ts[2m > [22moffline queue (client-side, BR-O1)[2m > [22mstops at the first still-offline action and retries it next time, without skipping ahead
+ [32m✓[39m tests/offline-db.test.ts[2m > [22moffline queue (client-side, BR-O1)[2m > [22mdrops an action the server will never accept (already_completed/404) instead of retrying forever
+ [32m✓[39m tests/offline-db.test.ts[2m > [22moffline queue (client-side, BR-O1)[2m > [22mkeeps a genuine server error queued rather than silently dropping a real reading
+ [32m✓[39m tests/auth.test.ts[2m > [22mphone[2m > [22maccepts international Sudan number
+ [32m✓[39m tests/auth.test.ts[2m > [22mphone[2m > [22mrejects local format without +
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22maccepts a normal 6-digit PIN
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 12345
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 1234567
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 000000
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 123456
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 654321
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mrejects 12ab56
+ [32m✓[39m tests/auth.test.ts[2m > [22mpin[2m > [22mhashes and verifies
+ [32m✓[39m tests/auth.test.ts[2m > [22mlockout[2m > [22mno lock before 5 failures
+ [32m✓[39m tests/auth.test.ts[2m > [22mlockout[2m > [22mescalates and caps at 60 min
+ [32m✓[39m tests/auth.test.ts[2m > [22mverifyPin argument order[2m > [22mverifies with (hash, pin) and throws when (pin, hash) is passed
+ [32m✓[39m tests/auth.test.ts[2m > [22mavatar key validation[2m > [22maccepts a well-formed config and rejects garbage
 [⣷] Pulling schema from database...
 [⣷] Pulling schema from database...
 [⣷] Pulling schema from database...
+[⣷] Pulling schema from database...
+[⣷] Pulling schema from database...
+[⣷] Pulling schema from database...
+[⣷] Pulling schema from database...
+[2K[1G[⣯] Pulling schema from database...
+[2K[1G[⣯] Pulling schema from database...
+[2K[1G[⣯] Pulling schema from database...
+[2K[1G[⣯] Pulling schema from database...
 [2K[1G[⣯] Pulling schema from database...
 [2K[1G[⣯] Pulling schema from database...
 [2K[1G[⣟] Pulling schema from database...
 [2K[1G[⣯] Pulling schema from database...
-[⣷] Pulling schema from database...
-[⣷] Pulling schema from database...
-[⣷] Pulling schema from database...
-[⣷] Pulling schema from database...
-[2K[1G[⣯] Pulling schema from database...
-[2K[1G[⣯] Pulling schema from database...
-[2K[1G[⣯] Pulling schema from database...
-[2K[1G[⣯] Pulling schema from database...
 [2K[1G[⣟] Pulling schema from database...
 [2K[1G[⣟] Pulling schema from database...
 [2K[1G[⣟] Pulling schema from database...
 [2K[1G[⣟] Pulling schema from database...
-[2K[1G[⡿] Pulling schema from database...
-[2K[1G[⡿] Pulling schema from database...
-[2K[1G[⡿] Pulling schema from database...
-[2K[1G[⡿] Pulling schema from database...
-[2K[1G[⢿] Pulling schema from database...
-[2K[1G[⢿] Pulling schema from database...
-[2K[1G[⣻] Pulling schema from database...
-[2K[1G[⢿] Pulling schema from database...
-[2K[1G[⣻] Pulling schema from database...
-[2K[1G[⢿] Pulling schema from database...
-[2K[1G[✓] Pulling schema from database...
-[2K[1G[✓] Pulling schema from database...
+[2K[1G[⣟] Pulling schema from database...
 [⣷] Pulling schema from database...
-[2K[1G[✓] Pulling schema from database...
-[2K[1G[✓] Pulling schema from database...
- [32m✓[39m tests/groups.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 38999[2mms[22m[39m
- [32m✓[39m tests/prayer.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 39060[2mms[22m[39m
- [32m✓[39m tests/history.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 783[2mms[22m[39m
+[2K[1G[⣯] Pulling schema from database...
+[2K[1G[⣟] Pulling schema from database...
 [2K[1G[✓] Pulling schema from database...
 [2K[1G[✓] Pulling schema from database...
 [2K[1G[✓] Pulling schema from database...
 [2K[1G[✓] Pulling schema from database...
- [32m✓[39m tests/khatmah.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 5779[2mms[22m[39m
- [32m✓[39m tests/leaderboard.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 5916[2mms[22m[39m
- [32m✓[39m tests/backup-makeup.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 40163[2mms[22m[39m
-   [33m[2m✓[22m[39m make-up (Case 10)[2m > [22mis an independent extra reading: day and status stay as they were, and it is idempotent [33m546[2mms[22m[39m
-   [33m[2m✓[22m[39m membership edge cases (Cases 1, 2, 12)[2m > [22mgrowing the group mid-day changes tomorrow, not today [33m410[2mms[22m[39m
- [32m✓[39m tests/admin.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 6069[2mms[22m[39m
- [32m✓[39m tests/notify.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 6458[2mms[22m[39m
+[2K[1G[✓] Pulling schema from database...
+[2K[1G[✓] Pulling schema from database...
+[2K[1G[✓] Pulling schema from database...
+ [32m✓[39m tests/prayer.test.ts[2m > [22mprayerTimesFor[2m > [22mreturns all 5 prayers from the provider and caches them
+ [32m✓[39m tests/prayer.test.ts[2m > [22mprayerTimesFor[2m > [22mfalls back to approximate Khartoum times (uncached) when the provider fails, and Fajr stays consistent
+ [32m✓[39m tests/prayer.test.ts[2m > [22mprayerTimesFor[2m > [22morders the 5 prayers correctly through the day
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mrejects capacity above 30 at the database level
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mone group per user, one holder per slot
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mgroup of 10 grows to 11 with slot 11, but not beyond capacity+1 or above 30
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mreplacement inherits the slot; removed user can return; history is kept
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mwrites audit records for sensitive actions
+ [32m✓[39m tests/groups.test.ts[2m > [22mgroups & members (real Postgres constraints)[2m > [22mmoves a seated member to a vacant slot (BR-34 'change rotation slot'), rejecting a taken or out-of-range slot
+[2K[1G[✓] Pulling schema from database...
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mreturns no_group for a user not in any group
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mreturns not_started when no day is open
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mreturns open day with all parts and progress
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mmarks current user's part with isCurrentUser=true
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mnever includes phone numbers in output
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mshows backup name when assigned
+ [32m✓[39m tests/khatmah.test.ts[2m > [22mkhatmahView[2m > [22mupdates progress when parts are completed
+ [32m✓[39m tests/admin.test.ts[2m > [22muser management[2m > [22mchanges phone, rejects invalid/taken numbers
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mstreaks are evaluated when days close[2m > [22mcounts only the user's own readings, and a miss without protection resets
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mstreaks are evaluated when days close[2m > [22ma backup reader gets no streak of their own
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mleaderboard[2m > [22mranks by parts, then commitment; make-up counts parts but not commitment
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mleaderboard[2m > [22mmonthly and all agree here; scope=all includes every seated member; never exposes phones
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mleaderboard[2m > [22mis empty for someone with no group in group scope; backup readings count for the backup
+ [32m✓[39m tests/leaderboard.test.ts[2m > [22mleaderboard[2m > [22mties share a rank
+ [32m✓[39m tests/history.test.ts[2m > [22mhistoryView[2m > [22mreturns empty for user with no group
+ [32m✓[39m tests/history.test.ts[2m > [22mhistoryView[2m > [22mreturns closed days for user's groups, newest first
+ [32m✓[39m tests/history.test.ts[2m > [22mhistoryView[2m > [22mshows correct progress for each day
+ [32m✓[39m tests/history.test.ts[2m > [22mhistoryView[2m > [22mnever includes phone numbers
+ [32m✓[39m tests/history.test.ts[2m > [22mhistoryView[2m > [22msupports pagination
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mreturns null for non-existent day
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mreturns null if user was not in the group
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mreturns complete day information with all parts
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mshows reader names with first and last name
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mshows missed parts separately
+ [32m✓[39m tests/history.test.ts[2m > [22mdayDetail[2m > [22mnever includes phone numbers in any field
+ [32m✓[39m tests/admin.test.ts[2m > [22muser management[2m > [22mresets a PIN, revokes sessions, clears lockout
+ [32m✓[39m tests/admin.test.ts[2m > [22madmin roles (BR-A2)[2m > [22mgrants and revokes, but protects the last super admin
+ [32m✓[39m tests/admin.test.ts[2m > [22madmin confirms a reading on the reader's behalf (decision D)[2m > [22mcounts for the reader, is tagged source=admin, and shows on the daily overview
+ [32m✓[39m tests/notify.test.ts[2m > [22mnotify()[2m > [22mwrites to the inbox with rendered title/body, using the default template
+ [32m✓[39m tests/notify.test.ts[2m > [22mnotify()[2m > [22mdedupeKey guarantees at-most-once even if called twice
+ [32m✓[39m tests/notify.test.ts[2m > [22mnotify()[2m > [22man optional type is skipped once the user disables it; a critical type is not
+ [32m✓[39m tests/notify.test.ts[2m > [22mnotify()[2m > [22madmin edits to a template override the default
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22massigning backup notifies the backup reader
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22madding a member sends a one-time 'assigned' notification, deduped per membership
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22mday close notifies the reader and every admin for a missed part, and completion for a full day
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22ma fully completed day sends khatmah_completed to every reader
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22mfirst-ever day of a group sends khatmah_started once to members, not on later days
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22mremindersTick sends a reading reminder once Dhuhr has passed, and only once
+ [32m✓[39m tests/notify.test.ts[2m > [22mtriggers wired into the domain[2m > [22mstrong reminder fires near the end for an unread part, plus streak_warning if the user has a streak
+ [32m✓[39m tests/backup-makeup.test.ts[2m > [22mbackup (Cases 5, 6)[2m > [22mbackup completes the part as backup; primary then cannot record it (and vice versa)
+ [32m✓[39m tests/backup-makeup.test.ts[2m > [22mbackup (Cases 5, 6)[2m > [22mundoing a backup reading restores backup_assigned; cancelled backup loses access
+ [32m✓[39m tests/backup-makeup.test.ts[2m > [22mmake-up (Case 10)[2m > [22mis an independent extra reading: day and status stay as they were, and it is idempotent
+ [32m✓[39m tests/backup-makeup.test.ts[2m > [22mmembership edge cases (Cases 1, 2, 12)[2m > [22mremoved before the day: part has no owner; removed during the day: keeps the part until it ends
+ [32m✓[39m tests/backup-makeup.test.ts[2m > [22mmembership edge cases (Cases 1, 2, 12)[2m > [22mgrowing the group mid-day changes tomorrow, not today
 
 [2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
 [2m      Tests [22m [1m[32m96 passed[39m[22m[90m (96)[39m
-[2m   Start at [22m 08:13:58
-[2m   Duration [22m 42.66s[2m (transform 878ms, setup 0ms, collect 147.88s, tests 143.45s, environment 4ms, prepare 3.41s)[22m
+[2m   Start at [22m 14:23:42
+[2m   Duration [22m 6.74s[2m (transform 955ms, setup 0ms, collect 9.06s, tests 36.44s, environment 3ms, prepare 2.98s)[22m
 
+DONE 

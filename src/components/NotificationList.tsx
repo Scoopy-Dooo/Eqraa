@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Btn } from "@/components/Btn";
 import { PullToRefresh } from "@/components/PullToRefresh";
 
@@ -9,39 +9,44 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleString("ar", { timeZone: "Africa/Khartoum", dateStyle: "short", timeStyle: "short" });
 
 export function NotificationList({ initial }: { initial: Item[] }) {
-  const [items, setItems]                   = useState(initial);
+  const [items, setItems]                       = useState(initial);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [refreshing, setRefreshing]             = useState(false);
+  // Keep a stable ref to the initial list so the mark-as-read effect only runs once on mount.
+  const initialRef = useRef(initial);
 
-  // ── Mark ALL unread as read automatically when the page opens ──────
+  // Mark ALL unread as read when the page opens (once on mount only).
   useEffect(() => {
-    const unreadIds = initial.filter((x) => !x.read).map((x) => x.id);
+    const unreadIds = initialRef.current.filter((x) => !x.read).map((x) => x.id);
     if (unreadIds.length === 0) return;
-    // Optimistic local update
     setItems((l) => l.map((x) => ({ ...x, read: true })));
-    // Fire-and-forget to server
     fetch("/api/notifications/read", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ all: true }),
     }).catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // only on mount
+  }, []); // intentionally runs once on mount
 
   async function refresh() {
-    const res = await fetch("/api/notifications").catch(() => null);
-    if (!res?.ok) return;
-    const rows = await res.json();
-    setItems(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      rows.map((r: any) => ({
-        id: r.id,
-        type: r.type,
-        title: (r.payload as { title: string }).title,
-        body: (r.payload as { body: string }).body,
-        createdAt: r.createdAt,
-        read: !!r.readAt,
-      }))
-    );
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/notifications");
+      if (!res.ok) return;
+      const rows: Array<{
+        id: string; type: string; payload: { title: string; body: string }; createdAt: string; readAt: string | null;
+      }> = await res.json();
+      setItems(
+        rows.map((r) => ({
+          id:        r.id,
+          type:      r.type,
+          title:     r.payload.title,
+          body:      r.payload.body,
+          createdAt: r.createdAt,
+          read:      !!r.readAt,
+        }))
+      );
+    } catch { /* offline — keep current list */ }
+    finally { setRefreshing(false); }
   }
 
   async function deleteOne(id: string) {
@@ -68,7 +73,12 @@ export function NotificationList({ initial }: { initial: Item[] }) {
       <section className="grid gap-2">
         {/* Toolbar */}
         {items.length > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Refresh indicator */}
+            <span className={`text-xs text-muted transition-opacity ${refreshing ? "opacity-100" : "opacity-0"}`}>
+              جارٍ التحديث…
+            </span>
+
             {!confirmDeleteAll ? (
               <Btn onClick={() => setConfirmDeleteAll(true)} className="text-sm text-danger underline">
                 حذف الكل
@@ -83,20 +93,28 @@ export function NotificationList({ initial }: { initial: Item[] }) {
           </div>
         )}
 
-        {items.length === 0 && (
+        {items.length === 0 && !refreshing && (
           <div className="mt-8 text-center space-y-2">
             <p className="text-4xl">🔔</p>
             <p className="text-muted">لا توجد إشعارات بعد</p>
           </div>
         )}
 
+        {refreshing && items.length === 0 && (
+          <div className="grid gap-2 animate-pulse">
+            {[1, 2, 3].map((i) => <div key={i} className="h-20 rounded-2xl bg-line" />)}
+          </div>
+        )}
+
         {items.map((x) => (
           <div
             key={x.id}
-            className="grid gap-1 rounded-2xl border border-line bg-surface p-4"
+            className={`grid gap-1 rounded-2xl border bg-surface p-4 transition-colors
+              ${x.read ? "border-line" : "border-primary/40 bg-primary/5"}`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 grid gap-1">
+                {!x.read && <span className="text-xs font-bold text-primary">جديد</span>}
                 <b className="text-sm">{x.title}</b>
                 <p className="text-sm text-muted">{x.body}</p>
                 <p className="text-xs text-muted" dir="ltr">{fmt(x.createdAt)}</p>

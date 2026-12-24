@@ -82,7 +82,12 @@ export async function loadPageCache<T>(key: string): Promise<T | null> {
 
 export async function enqueue(a: QueuedAction) {
   const db = await open();
-  await new Promise<void>((res, rej) => { const tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").add(a); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  await new Promise<void>((res, rej) => {
+    const tx = db.transaction("queue", "readwrite");
+    tx.objectStore("queue").add(a);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
   // Register a Background Sync so the browser can flush the queue even if the
   // tab is closed. Falls back silently on browsers without the API (iOS < 16.4,
   // Firefox) — the existing window.online handler in SyncManager covers them.
@@ -93,20 +98,58 @@ export async function enqueue(a: QueuedAction) {
     }
   } catch { /* non-critical — queue will flush on next app open */ }
 }
+
+/**
+ * Removes every queued action whose assignmentId matches. Used when the user
+ * undoes an offline action before it was ever sent — avoids replaying a
+ * "start" or "finish" that was already cancelled locally.
+ */
+export async function removeFromQueue(assignmentId: string): Promise<void> {
+  const items = await listQueue();
+  const toDelete = items.filter((i) => i.value.body?.assignmentId === assignmentId);
+  if (toDelete.length === 0) return;
+  const db = await open();
+  await Promise.all(
+    toDelete.map(
+      ({ key }) =>
+        new Promise<void>((res, rej) => {
+          const tx = db.transaction("queue", "readwrite");
+          tx.objectStore("queue").delete(key);
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        })
+    )
+  );
+}
+
 async function listQueue(): Promise<{ key: IDBValidKey; value: QueuedAction }[]> {
   const db = await open();
   return new Promise((res, rej) => {
-    const tx = db.transaction("queue", "readonly"), items: { key: IDBValidKey; value: QueuedAction }[] = [];
+    const tx = db.transaction("queue", "readonly");
+    const items: { key: IDBValidKey; value: QueuedAction }[] = [];
     const req = tx.objectStore("queue").openCursor();
-    req.onsuccess = () => { const c = req.result; if (c) { items.push({ key: c.key, value: c.value }); c.continue(); } else res(items); };
+    req.onsuccess = () => {
+      const c = req.result;
+      if (c) { items.push({ key: c.key, value: c.value }); c.continue(); }
+      else res(items);
+    };
     req.onerror = () => rej(req.error);
   });
 }
+
 async function dequeue(key: IDBValidKey) {
   const db = await open();
-  await new Promise<void>((res, rej) => { const tx = db.transaction("queue", "readwrite"); tx.objectStore("queue").delete(key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  await new Promise<void>((res, rej) => {
+    const tx = db.transaction("queue", "readwrite");
+    tx.objectStore("queue").delete(key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
 }
+
 export const queueCount = async () => (await listQueue()).length;
+export const hasQueuedItems = async () => (await queueCount()) > 0;
+
 /** Replays queued actions in order. Stops at the first one that still can't reach the server (still offline). A
  * rejection the server will never accept (e.g. the day closed) is dropped rather than retried forever. */
 export async function flushQueue() {

@@ -4,12 +4,19 @@ import * as s from "../db/schema";
 import { DEFAULT_TEMPLATES, OPTIONAL_TYPES } from "../i18n/templates";
 import type { Db } from "./groups";
 const CRITICAL = new Set(["strong_reminder", "missing_part_user", "missing_part_admin", "streak_broken", "admin_alert", "admin_message"]);
-const interpolate = (t: string, vars: Record<string, string | number>) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? ""));
+const interpolate = (t: string, vars: Record<string, string | number>, tplKey?: string) =>
+  t.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    if (vars[k] === undefined || vars[k] === null) {
+      console.warn(`[notify] template "${tplKey ?? "?"}" missing var "{{${k}}}" — rendered as empty string`);
+      return "";
+    }
+    return String(vars[k]);
+  });
 async function renderTemplate(db: Db, type: string, vars: Record<string, string | number>) {
   const [row] = await db.select().from(s.notificationTemplates).where(and(eq(s.notificationTemplates.key, type), eq(s.notificationTemplates.locale, "ar")));
   const base = row ?? DEFAULT_TEMPLATES[type];
   if (!base) throw new Error(`unknown notification type: ${type}`);
-  return { title: interpolate(base.title, vars), body: interpolate(base.body, vars) };
+  return { title: interpolate(base.title, vars, type), body: interpolate(base.body, vars, type) };
 }
 let vapidReady = false;
 function ensureVapid() {
