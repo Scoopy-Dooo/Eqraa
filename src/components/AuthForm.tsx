@@ -31,8 +31,8 @@ export function AuthForm({ mode }: { mode: "register" | "login" }) {
     setErr("");
 
     // Client-side phone validation before hitting the server
-    if (!phone.startsWith("+") || phone.length < 7) {
-      setErr("أدخل رقم الهاتف بالمفتاح الدولي");
+    if (phone.replace(/\D/g, "").length < 8) {
+      setErr("أدخل رقم الهاتف كاملاً (8 أرقام على الأقل)");
       return;
     }
 
