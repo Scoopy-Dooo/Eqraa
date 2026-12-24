@@ -58,7 +58,7 @@ function HistoryInner() {
   const totalPages = data ? Math.ceil(data.total / 30) : 0;
 
   return (
-    <main className="mt-6 space-y-6">
+    <main className="mt-6 space-y-6 lg:max-w-3xl lg:mx-auto">
       <h1 className="text-2xl font-bold">{h.title}</h1>
 
       {isOffline && (

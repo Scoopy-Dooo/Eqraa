@@ -10,23 +10,23 @@ import { messages } from "@/i18n/messages";
 import { lp } from "@/i18n/landing";
 const t = messages.ar, l = lp.ar;
 const Section = ({ title, children, id }: { title?: string; children: React.ReactNode; id?: string }) => (
-  <section id={id} className="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+  <section id={id} className="mx-auto max-w-5xl px-6 py-16 sm:py-20 lg:py-24">
     {title && <h2 className="mb-8 text-center text-2xl font-bold sm:text-3xl">{title}</h2>}
     {children}
   </section>
 );
 const Divider = () => <div className="border-t border-line py-6"><DawnArc variant="divider" /></div>;
 const CTAButtons = () => (
-  <div className="flex flex-wrap justify-center gap-3">
-    <a href="/register" className="min-h-12 rounded-xl bg-primary px-6 py-3 font-semibold text-on-primary">{t.signup}</a>
-    <a href="/login" className="min-h-12 rounded-xl border border-line px-6 py-3 font-semibold">{t.login}</a>
+  <div className="flex flex-wrap justify-center gap-3 lg:gap-5">
+    <a href="/register" className="min-h-12 rounded-xl bg-primary px-6 py-3 font-semibold text-on-primary lg:text-lg">{t.signup}</a>
+    <a href="/login" className="min-h-12 rounded-xl border border-line px-6 py-3 font-semibold lg:text-lg">{t.login}</a>
   </div>
 );
 export default function Landing() {
   return (
     <main id="main">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6"><Logo size={40} /><span className="text-xl font-bold">{t.brand}</span></header>
-      <section className="mx-auto grid max-w-2xl gap-6 px-6 pb-10 pt-4 text-center">
+      <section className="mx-auto grid max-w-2xl gap-6 px-6 pb-10 pt-4 text-center lg:py-24">
         <DawnArc />
         <h1 className="text-4xl font-bold leading-tight sm:text-5xl">{l.hero.h1}</h1>
         <p className="mx-auto max-w-[42ch] text-lg text-muted">{l.hero.sub}</p>

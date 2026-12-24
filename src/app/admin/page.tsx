@@ -10,9 +10,9 @@ export default async function Dashboard() {
   const urgent = missing.filter((p) => p.endsAt.getTime() - Date.now() < 3 * 36e5);
   const box = (n: string | number, l: string) => <div className={card}><p className="text-3xl font-bold">{n}</p><p className="text-sm text-muted">{l}</p></div>;
   return (
-    <main className="grid gap-4">
-      <div className="grid grid-cols-2 gap-3">{box(st.groups, "مجموعات نشطة")}{box(st.members, "أعضاء")}{box(st.unassigned, "مسجّلون بلا مجموعة")}{box(total ? `${Math.round((done / total) * 100)}%` : ad.none, "اكتمال اليوم")}</div>
-      {urgent.length > 0 && <section className={`${card} border-danger`}><h2 className="font-bold text-danger">تنبيه: أجزاء لم تُقرأ ويقترب الفجر ({urgent.length})</h2></section>}
+    <main className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="lg:col-span-2"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{box(st.groups, "مجموعات نشطة")}{box(st.members, "أعضاء")}{box(st.unassigned, "مسجّلون بلا مجموعة")}{box(total ? `${Math.round((done / total) * 100)}%` : ad.none, "اكتمال اليوم")}</div></div>
+      {urgent.length > 0 && <section className={`${card} border-danger lg:col-span-2`}><h2 className="font-bold text-danger">تنبيه: أجزاء لم تُقرأ ويقترب الفجر ({urgent.length})</h2></section>}
       <section className={card}><h2 className="mb-2 font-bold">الختمات المفتوحة</h2>
         {ov.length === 0 && <p className="text-muted">{ad.empty}</p>}
         {ov.map((g) => <a key={g.groupId} href="/admin/daily" className="flex justify-between border-t border-line py-2 first:border-0"><span>{g.name} · يوم {g.day}</span><span>{g.done}/{g.parts.length} · حتى {khTime(g.endsAt)}</span></a>)}</section>

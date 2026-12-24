@@ -13,12 +13,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ["/admin/notifications", "الإشعارات", a.can("readings:manage")],
     ["/admin/audit", ad.nav.audit, a.can("audit:read")], ["/admin/admins", ad.nav.admins, a.can("admins:manage")], ["/home", ad.nav.app, true]] as const;
   return (
-    <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="mx-auto min-h-dvh max-w-screen-lg px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between py-2"><div className="flex items-center gap-2"><Logo size={32} /><b>{ad.title}</b></div><ThemeToggle /></header>
-      <nav aria-label="admin" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2">
-        {links.filter((l) => l[2]).map(([href, label]) => <a key={href} href={href} className="min-h-11 shrink-0 rounded-full border border-line px-4 py-2 text-sm">{label}</a>)}
-      </nav>
-      <div id="main">{children}</div>
+      <div className="lg:flex lg:gap-8">
+        <aside className="hidden lg:flex lg:w-52 lg:shrink-0 lg:flex-col lg:gap-1 lg:py-4 lg:sticky lg:top-4 lg:self-start">
+          {links.filter((l) => l[2]).map(([href, label]) => (
+            <a key={href} href={href} className="rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-line transition-colors">{label}</a>
+          ))}
+        </aside>
+        <nav aria-label="admin" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:hidden">
+          {links.filter((l) => l[2]).map(([href, label]) => <a key={href} href={href} className="min-h-11 shrink-0 rounded-full border border-line px-4 py-2 text-sm">{label}</a>)}
+        </nav>
+        <div id="main" className="flex-1 min-w-0">{children}</div>
+      </div>
     </div>
   );
 }

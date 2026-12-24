@@ -196,7 +196,8 @@ function KhatmahInner() {
 
   return (
     <PullToRefresh onRefresh={load}>
-      <main className="mt-6 space-y-5">
+      <main className="mt-6 space-y-5 lg:grid lg:grid-cols-[320px_1fr] lg:gap-8 lg:space-y-0 lg:items-start">
+        <div className="space-y-5 lg:sticky lg:top-20">
         <div>
           <h1 className="text-2xl font-bold">{k.khatmahTitle}</h1>
           <p className="text-muted text-sm">{groupName}</p>
@@ -278,14 +279,17 @@ function KhatmahInner() {
             </button>
           ))}
         </div>
+        </div>
 
         {/* Parts list */}
+        <div>
         <ol className="space-y-2">
           {filtered.map((p) => <PartRow key={p.partNumber} p={p} />)}
           {filtered.length === 0 && (
             <p className="text-center text-muted py-6">لا توجد أجزاء في هذه الفئة</p>
           )}
         </ol>
+        </div>
       </main>
     </PullToRefresh>
   );

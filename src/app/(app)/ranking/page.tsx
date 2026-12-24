@@ -120,7 +120,7 @@ function RankingInner() {
 
   return (
     <PullToRefresh onRefresh={fetchData}>
-      <main className="mt-4 grid gap-4">
+      <main className="mt-4 grid gap-4 lg:max-w-3xl lg:mx-auto">
         <h1 className="text-2xl font-bold">{r.title}</h1>
 
         {isOffline && (

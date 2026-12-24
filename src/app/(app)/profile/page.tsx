@@ -243,138 +243,144 @@ export default function ProfilePage() {
 
   /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
-    <main className="mt-6 space-y-6">
-      <h1 className="text-2xl font-bold">{p.title}</h1>
+    <main className="mt-6 space-y-6 lg:grid lg:grid-cols-[1fr_320px] lg:gap-8 lg:space-y-0 lg:items-start">
+      <h1 className="text-2xl font-bold lg:col-span-2">{p.title}</h1>
 
       {/* Offline notice */}
       {isOffline && (
-        <p role="status" className="rounded-xl border border-dawn bg-surface px-4 py-2 text-sm text-dawn-text">
+        <p role="status" className="rounded-xl border border-dawn bg-surface px-4 py-2 text-sm text-dawn-text lg:col-span-2">
           📵 وضع عدم الاتصال — تعرض آخر بيانات محفوظة
         </p>
       )}
 
       {/* Success toast */}
       {success && (
-        <p role="status" className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary">
+        <p role="status" className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary lg:col-span-2">
           {success}
         </p>
       )}
 
-      {/* ── Personal info card ──────────────────────────────────────────────── */}
-      <section className="rounded-2xl border border-line bg-surface p-6 space-y-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => { if (!isOffline) setModal("avatar"); }}
-            className="focus:outline-none focus:ring-2 focus:ring-primary rounded-full relative group"
-            disabled={isOffline}
-            aria-label="تغيير الصورة"
-          >
-            <Avatar k={user.avatarKey} size={72} />
-            {!isOffline && (
-              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs">
-                تغيير
-              </span>
-            )}
-          </button>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold truncate">{user.firstName} {user.lastName ?? ""}</h2>
-            <p className="text-sm text-muted">{user.phoneE164}</p>
-            <p className="text-xs text-muted mt-0.5">{user.gender === "male" ? p.male : p.female}</p>
+      {/* Left column: personal info card + action links */}
+      <div className="space-y-6">
+        {/* ── Personal info card ────────────────────────────────────────────── */}
+        <section className="rounded-2xl border border-line bg-surface p-6 space-y-4">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => { if (!isOffline) setModal("avatar"); }}
+              className="focus:outline-none focus:ring-2 focus:ring-primary rounded-full relative group"
+              disabled={isOffline}
+              aria-label="تغيير الصورة"
+            >
+              <Avatar k={user.avatarKey} size={72} />
+              {!isOffline && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs">
+                  تغيير
+                </span>
+              )}
+            </button>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-xl font-bold truncate">{user.firstName} {user.lastName ?? ""}</h2>
+              <p className="text-sm text-muted">{user.phoneE164}</p>
+              <p className="text-xs text-muted mt-0.5">{user.gender === "male" ? p.male : p.female}</p>
+            </div>
           </div>
-        </div>
 
-        {/* Membership info */}
-        {membership && (
-          <div className="grid gap-2 border-t border-line pt-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted">{p.currentGroup}</span>
-              <span className="font-semibold">{membership.groupName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">{p.slot}</span>
-              <span className="font-semibold">{membership.slot}</span>
-            </div>
-            {membership.currentPart && (
+          {/* Membership info */}
+          {membership && (
+            <div className="grid gap-2 border-t border-line pt-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted">{p.currentPart}</span>
-                <span className="font-semibold text-primary">الجزء {membership.currentPart}</span>
+                <span className="text-muted">{p.currentGroup}</span>
+                <span className="font-semibold">{membership.groupName}</span>
               </div>
-            )}
-          </div>
-        )}
-        {!membership && <p className="text-sm text-center text-muted border-t border-line pt-4">{p.noGroup}</p>}
-
-        {/* Edit buttons */}
-        {!isOffline && (
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-line">
-            <button
-              onClick={() => { setEditName({ firstName: user.firstName, lastName: user.lastName || "" }); setModal("name"); setError(""); }}
-              className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
-            >
-              ✏️ تعديل الاسم
-            </button>
-            <button
-              onClick={() => { setEditPhone(""); setModal("phone"); setError(""); }}
-              className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
-            >
-              📱 تغيير الهاتف
-            </button>
-            <button
-              onClick={() => { setEditPin({ current: "", new: "", confirm: "" }); setModal("pin"); setError(""); }}
-              className="col-span-2 min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
-            >
-              🔒 {p.changePin}
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* ── Stats card ──────────────────────────────────────────────────────── */}
-      <section className="rounded-2xl border border-line bg-surface p-6 space-y-5">
-        <h2 className="text-lg font-bold">{p.stats}</h2>
-
-        {/* Streak + protections */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
-            <p className="text-3xl font-bold text-primary">{streak.current}</p>
-            <p className="text-xs text-muted mt-1">🔥 {p.streak}</p>
-          </div>
-          <div className="rounded-xl bg-dawn/10 border border-dawn/20 p-4 text-center">
-            <p className="text-3xl font-bold text-dawn-text">{streak.protections}</p>
-            <p className="text-xs text-muted mt-1">🛡 {p.protections}</p>
-          </div>
-        </div>
-
-        {/* Parts read */}
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-muted">{p.partsRead}</h3>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[
-              { label: p.weekly,  value: stats.weeklyParts  },
-              { label: p.monthly, value: stats.monthlyParts },
-              { label: p.allTime, value: stats.allTimeParts },
-            ].map(({ label, value }) => (
-              <div key={label} className="rounded-xl border border-line bg-surface p-3">
-                <p className="text-2xl font-bold">{value}</p>
-                <p className="text-xs text-muted mt-0.5">{label}</p>
+              <div className="flex justify-between">
+                <span className="text-muted">{p.slot}</span>
+                <span className="font-semibold">{membership.slot}</span>
               </div>
-            ))}
-          </div>
+              {membership.currentPart && (
+                <div className="flex justify-between">
+                  <span className="text-muted">{p.currentPart}</span>
+                  <span className="font-semibold text-primary">الجزء {membership.currentPart}</span>
+                </div>
+              )}
+            </div>
+          )}
+          {!membership && <p className="text-sm text-center text-muted border-t border-line pt-4">{p.noGroup}</p>}
+
+          {/* Edit buttons */}
+          {!isOffline && (
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-line">
+              <button
+                onClick={() => { setEditName({ firstName: user.firstName, lastName: user.lastName || "" }); setModal("name"); setError(""); }}
+                className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                ✏️ تعديل الاسم
+              </button>
+              <button
+                onClick={() => { setEditPhone(""); setModal("phone"); setError(""); }}
+                className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                📱 تغيير الهاتف
+              </button>
+              <button
+                onClick={() => { setEditPin({ current: "", new: "", confirm: "" }); setModal("pin"); setError(""); }}
+                className="col-span-2 min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                🔒 {p.changePin}
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* ── Action links ──────────────────────────────────────────────────── */}
+        <div className="space-y-3">
+          <Link href="/notifications" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
+            🔔 <span>{p.notificationSettings}</span>
+          </Link>
+          <Link href="/history" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
+            📋 <span>{p.history}</span>
+          </Link>
+          <LogoutButton />
         </div>
+      </div>
 
-        {/* Commitment bar */}
-        <CommitmentBar value={stats.commitment} />
-      </section>
+      {/* Right column: stats card (sticky on lg) */}
+      <div className="lg:sticky lg:top-20 space-y-6">
+        {/* ── Stats card ──────────────────────────────────────────────────── */}
+        <section className="rounded-2xl border border-line bg-surface p-6 space-y-5">
+          <h2 className="text-lg font-bold">{p.stats}</h2>
 
-      {/* ── Action links ────────────────────────────────────────────────────── */}
-      <div className="space-y-3">
-        <Link href="/notifications" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
-          🔔 <span>{p.notificationSettings}</span>
-        </Link>
-        <Link href="/history" className="flex items-center gap-3 min-h-11 rounded-xl border border-line bg-surface px-4 py-3 font-semibold">
-          📋 <span>{p.history}</span>
-        </Link>
-        <LogoutButton />
+          {/* Streak + protections */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
+              <p className="text-3xl font-bold text-primary">{streak.current}</p>
+              <p className="text-xs text-muted mt-1">🔥 {p.streak}</p>
+            </div>
+            <div className="rounded-xl bg-dawn/10 border border-dawn/20 p-4 text-center">
+              <p className="text-3xl font-bold text-dawn-text">{streak.protections}</p>
+              <p className="text-xs text-muted mt-1">🛡 {p.protections}</p>
+            </div>
+          </div>
+
+          {/* Parts read */}
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted">{p.partsRead}</h3>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: p.weekly,  value: stats.weeklyParts  },
+                { label: p.monthly, value: stats.monthlyParts },
+                { label: p.allTime, value: stats.allTimeParts },
+              ].map(({ label, value }) => (
+                <div key={label} className="rounded-xl border border-line bg-surface p-3">
+                  <p className="text-2xl font-bold">{value}</p>
+                  <p className="text-xs text-muted mt-0.5">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Commitment bar */}
+          <CommitmentBar value={stats.commitment} />
+        </section>
       </div>
 
       {/* ══ Modals ══════════════════════════════════════════════════════════════ */}
